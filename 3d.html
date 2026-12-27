@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Build Base 3D — AIC</title>
+<style>
+  body{margin:0;background:#0b0f14;color:#e6eef7;font:14px system-ui,sans-serif;overflow:hidden}
+  #ui{position:fixed;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;z-index:10;pointer-events:none}
+  #ui > *{pointer-events:auto}
+  .box{background:#17202b;border:1px solid #2b3a4d;padding:6px 10px;border-radius:4px;font-weight:700}
+  #tools{display:flex;flex-wrap:wrap;gap:4px}
+  button{background:#17202b;color:#e6eef7;border:1px solid #2b3a4d;padding:6px 10px;border-radius:4px;cursor:pointer}
+  button[data-active="1"]{border-color:#38bdf8;background:#1b3347}
+  canvas{display:block;width:100vw;height:100vh}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="ui">
+  <div class="box" id="hud">Delivered: 0 / 50 | Power: 0 / 18</div>
+  <div id="tools"></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const W = 24, H = 14, CELL = 1.15, GOAL = 50;
+const CORE = { x0: 10, y0: 5, x1: 13, y1: 8 };
+const TOOLS = {
+  belt:     { label: 'Belt',      w: 1, h: 1, h3: 0.25, col: 0x1e3a5f, pwr: 0 },
+  splitter: { label: 'Splitter',  w: 1, h: 1, h3: 0.7,  col: 0x475569, pwr: 0 },
+  port:     { label: 'Port',      w: 1, h: 1, h3: 0.6,  col: 0x22d3ee, pwr: 0 },
+  miner:    { label: 'Miner',     w: 1, h: 1, h3: 1.0,  col: 0x0284c7, pwr: 1 },
+  pump:     { label: 'Pump',      w: 1, h: 1, h3: 0.9,  col: 0x0369a1, pwr: 1 },
+  planter:  { label: 'Planter',   w: 1, h: 1, h3: 0.8,  col: 0x0d9488, pwr: 1 },
+  furnace:  { label: 'Smelter',   w: 1, h: 1, h3: 1.1,  col: 0x334155, pwr: 2 },
+  refiner:  { label: 'Refiner',   w: 2, h: 4, h3: 1.4,  col: 0x1d4ed8, pwr: 3 },
+  asm:      { label: 'Assembler', w: 4, h: 4, h3: 1.7,  col: 0x0369a1, pwr: 4 },
+  pole:     { label: 'Pole',      w: 1, h: 1, h3: 2.4,  col: 0x38bdf8, pwr: 0 },
+  solar:    { label: 'Solar',     w: 1, h: 1, h3: 0.4,  col: 0x0f766e, pwr: 0 },
+  del:      { label: 'Delete',    w: 1, h: 1, h3: 0.2,  col: 0xf43f5e, pwr: 0 }
+};
+
+const river = new Set(['0,4','0,5','0,6','0,7','0,8','0,9']);
+const ores  = { '2,1':'ore','3,1':'ore','2,2':'ore','3,2':'ore','20,1':'coal','21,1':'coal','20,12':'coal','21,12':'coal' };
+const soils = new Set(['18,6','19,6','18,7','19,7']);
+
+let tool = 'belt', dir = 0, done = 0, oreStock = 0, coalStock = 0, waterStock = 0, bioStock = 0;
+let map = {}, powered = new Set(), powerUsed = 0, powerCap = 18;
+
+const isCore = (x,y) => x>=CORE.x0 && x<=CORE.x1 && y>=CORE.y0 && y<=CORE.y1;
+
+function footprint(t, x, y, d) {
+  const cfg = TOOLS[t] || { w:1, h:1 };
+  const swap = (t === 'refiner') && (d % 2 === 1);
+  const w = swap ? cfg.h : cfg.w, h = swap ? cfg.w : cfg.h;
+  const cells = [];
+  for (let dx=0; dx<w; dx++) for (let dy=0; dy<h; dy++) cells.push([x+dx, y+dy]);
+  return { w, h, cells };
+}
+function anchorAt(x,y) {
+  const m = map[x+','+y];
+  if (!m) return null;
+  return m.ref ? { key: m.ref, m: map[m.ref] } : { key: x+','+y, m };
+}
+function clearAnchor(key) {
+  const m = map[key]; if (!m) return;
+  const [x,y] = key.split(',').map(Number);
+  for (const [cx,cy] of footprint(m.t, x, y, m.d||0).cells) delete map[cx+','+cy];
+}
+function calcPower() {
+  const src = [[11,6]];
+  const poles = Object.keys(map).filter(k => !map[k].ref && map[k].t==='pole').map(k => k.split(',').map(Number));
+  const used = new Set(); powered = new Set();
+  for (let i=0; i<src.length; i++) {
+    const [x,y] = src[i];
+    for (let a=-4;a<=4;a++) for (let b=-4;b<=4;b++) {
+      const nx=x+a, ny=y+b;
+      if (nx>=0&&ny>=0&&nx<W&&ny<H) powered.add(nx+','+ny);
+    }
+    for (const p of poles) {
+      const pk = p.join(',');
+      if (!used.has(pk) && Math.max(Math.abs(p[0]-x), Math.abs(p[1]-y))<=5) { used.add(pk); src.push(p); }
+    }
+  }
+  powerCap = 18; powerUsed = 0;
+  for (const k in map) {
+    const m = map[k]; if (m.ref || !powered.has(k)) continue;
+    if (m.t === 'solar') powerCap += 10 * (m.lv || 1);
+    powerUsed += TOOLS[m.t]?.pwr || 0;
+  }
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0b0f14');
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(W*CELL*0.5, 22, H*CELL*1.65);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(W*CELL*0.5, 0, H*CELL*0.5);
+controls.update();
+
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.3);
+sun.position.set(18, 30, 14);
+scene.add(sun);
+
+const tileGeo = new THREE.BoxGeometry(CELL*0.95, 0.12, CELL*0.95);
+for (let x=0; x<W; x++) for (let y=0; y<H; y++) {
+  const k = x+','+y;
+  let col = 0x15202c;
+  if (river.has(k)) col = 0x0c4a6e;
+  else if (ores[k] === 'ore') col = 0x0284c7;
+  else if (ores[k] === 'coal') col = 0x334155;
+  else if (soils.has(k)) col = 0x0f766e;
+  const tile = new THREE.Mesh(tileGeo, new THREE.MeshStandardMaterial({ color: col }));
+  tile.position.set((x+0.5)*CELL, -0.06, (y+0.5)*CELL);
+  scene.add(tile);
+}
+
+const coreW = (CORE.x1-CORE.x0+1)*CELL, coreH = (CORE.y1-CORE.y0+1)*CELL;
+const coreMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(coreW*0.96, 1.6, coreH*0.96),
+  new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0c4a6e, emissiveIntensity: 0.5 })
+);
+coreMesh.position.set((CORE.x0+CORE.x1+1)*CELL/2, 0.8, (CORE.y0+CORE.y1+1)*CELL/2);
+scene.add(coreMesh);
+
+const machineGroup = new THREE.Group();
+scene.add(machineGroup);
+
+function rebuildMachines() {
+  machineGroup.clear();
+  for (const k in map) {
+    const m = map[k]; if (m.ref) continue;
+    const [x,y] = k.split(',').map(Number);
+    const cfg = TOOLS[m.t]; if (!cfg) continue;
+    const { w, h } = footprint(m.t, x, y, m.d||0);
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w*CELL*0.9, cfg.h3, h*CELL*0.9),
+      new THREE.MeshStandardMaterial({ color: cfg.col })
+    );
+    mesh.position.set((x+w/2)*CELL, cfg.h3/2, (y+h/2)*CELL);
+    mesh.rotation.y = -(m.d||0) * Math.PI/2;
+    machineGroup.add(mesh);
+  }
+}
+
+const raycaster = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+const pointer = new THREE.Vector2(), hit = new THREE.Vector3();
+let downPos = null;
+
+renderer.domElement.addEventListener('pointerdown', e => { if (e.button === 0) downPos = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (e.button !== 0 || !downPos) return;
+  const moved = Math.hypot(e.clientX - downPos[0], e.clientY - downPos[1]);
+  downPos = null;
+  if (moved > 5) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left)/r.width)*2 - 1;
+  pointer.y = -((e.clientY - r.top)/r.height)*2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  if (!raycaster.ray.intersectPlane(plane, hit)) return;
+  const x = Math.floor(hit.x/CELL), y = Math.floor(hit.z/CELL);
+  if (x<0||y<0||x>=W||y>=H||isCore(x,y)) return;
+  const k = x+','+y, found = anchorAt(x,y);
+  if (tool === 'del') { if (found) clearAnchor(found.key); }
+  else if (tool === 'miner' && !ores[k]) return;
+  else if (tool === 'pump' && !river.has(k)) return;
+  else if (tool === 'planter' && !soils.has(k)) return;
+  else {
+    const { cells } = footprint(tool, x, y, dir);
+    for (const [cx,cy] of cells) {
+      if (cx<0||cy<0||cx>=W||cy>=H||isCore(cx,cy)) return;
+      const ex = anchorAt(cx,cy);
+      if (ex && ex.key !== k) clearAnchor(ex.key);
+    }
+    map[k] = { t: tool, d: dir, p: 0, lv: 1 };
+    for (const [cx,cy] of cells) if (cx+','+cy !== k) map[cx+','+cy] = { ref: k };
+  }
+  calcPower(); rebuildMachines();
+});
+
+const toolsDiv = document.getElementById('tools');
+for (const [key, cfg] of Object.entries(TOOLS)) {
+  const b = document.createElement('button');
+  b.textContent = cfg.label;
+  b.onclick = () => { tool = key; renderToolState(); };
+  b.dataset.tool = key;
+  toolsDiv.appendChild(b);
+}
+const rotBtn = document.createElement('button');
+rotBtn.onclick = () => { dir = (dir+1)%4; renderToolState(); };
+toolsDiv.appendChild(rotBtn);
+
+function renderToolState() {
+  for (const b of toolsDiv.querySelectorAll('button[data-tool]')) {
+    b.dataset.active = b.dataset.tool === tool ? '1' : '0';
+  }
+  rotBtn.textContent = 'Rot: ' + ['→','↓','←','↑'][dir];
+}
+renderToolState();
+
+setInterval(() => {
+  const ok = powerUsed <= powerCap;
+  for (const k in map) {
+    const m = map[k]; if (m.ref || !powered.has(k) || !ok) continue;
+    m.p = (m.p || 0) + 1;
+    if (m.t === 'miner' && m.p >= 4) { m.p=0; ores[k]==='coal' ? coalStock++ : oreStock++; }
+    if (m.t === 'pump' && m.p >= 4) { m.p=0; waterStock++; }
+    if (m.t === 'planter' && waterStock > 0 && m.p >= 5) { m.p=0; waterStock--; bioStock++; }
+    if ((m.t === 'asm' || m.t === 'refiner') && oreStock >= 2 && m.p >= 6) { m.p=0; oreStock-=2; done++; }
+  }
+  document.getElementById('hud').textContent =
+    `Delivered: ${done} / ${GOAL} | Power: ${powerUsed} / ${powerCap} | Ore:${oreStock} Coal:${coalStock} H2O:${waterStock} Bio:${bioStock}`;
+}, 500);
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+(function loop(){ controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>
