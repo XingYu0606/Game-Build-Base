@@ -73,4 +73,697 @@ button.primary:hover{background:#dc2626}
 </header>
 
 <div id="stageWrap">
-  <canvas id="c" width="672" height="432
+  <canvas id="c" width="672" height="432" aria-label="Bản đồ nhà máy"></canvas>
+  <div id="overlay">
+    <h2 id="ovTitle">Game Build Base</h2>
+    <p id="ovDesc">Xây dựng dây chuyền khai thác Quặng, Than, Trồng cây, Tinh luyện, Lắp ráp và Sản xuất Pin để đạt <b>50 điểm giao hàng</b>.</p>
+    <div class="ovStats" id="ovStats"></div>
+    <div class="ovBtns" id="ovBtns"></div>
+  </div>
+</div>
+
+<div id="bar"></div>
+<div id="ctrl"></div>
+<p id="hint"></p>
+<p class="note"><b>Chuỗi:</b> Khoan (Quặng/Than) · Trồng cây (ô đất hồng → Nhựa) → Drone về Căn cứ → Cổng xuất (viền Căn cứ) → Băng chuyền / Bộ chia → Lò nung hoặc Tinh luyện (Tấm) → <b>Lắp ráp</b> (2 Tấm = +1 Linh kiện) hoặc <b>Sản xuất Pin</b> (1 Tấm + 1 Nhựa = +2 Pin) → Căn cứ.</p>
+<p class="note"><b>Phím tắt:</b> <code>R</code> xoay hướng · <code>Space</code> tạm dừng · <code>1–9</code> chọn nhanh máy · Kéo chuột để vẽ băng chuyền hoặc xoá.</p>
+
+<script>
+const W=14,H=9,S=48,GOAL=50,SAVE_KEY='game_build_base_red_v5';
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const DIR=[[1,0],[0,1],[-1,0],[0,-1]],ARW=['→','↓','←','↑'];
+
+const NAME={
+  belt:'Băng chuyền',
+  splitter:'Bộ chia',
+  port:'Cổng xuất',
+  miner:'Máy khoan',
+  planter:'Trồng cây',
+  furnace:'Lò nung',
+  refiner:'Tinh luyện',
+  asm:'Lắp ráp',
+  battery:'Làm Pin',
+  pole:'Trụ điện',
+  solar:'Pin MT',
+  upgrade:'Nâng cấp',
+  del:'Xoá'
+};
+const COL={
+  belt:'#38151b',
+  splitter:'#7c2d12',
+  port:'#f43f5e',
+  miner:'#e05a47',
+  planter:'#db2777',
+  furnace:'#b91c1c',
+  refiner:'#9d174d',
+  asm:'#dc2626',
+  battery:'#fb7185',
+  pole:'#fda4af',
+  solar:'#991b1b',
+  depot:'#7f1d1d',
+  upgrade:'#facc15',
+  del:'#ef4444'
+};
+const PWR_USE={miner:1,planter:1,furnace:2,refiner:3,asm:3,battery:3,port:1};
+const oreMap={
+  '1,1':'ore','1,2':'ore','2,1':'ore','1,6':'ore','1,7':'ore','2,7':'ore','7,0':'ore','8,0':'ore',
+  '12,1':'coal','12,2':'coal','11,7':'coal','12,7':'coal'
+};
+const soilMap={'11,4':'bio','12,4':'bio','11,5':'bio','12,5':'bio'};
+
+let map={},tool='belt',dir=0,done=0,oreStock=0,coalStock=0,bioStock=0;
+let drones=[],popups=[],particles=[],started=false,won=false;
+let tick=0,simTicks=0,portCycle=0,last=null,down=false,hover=null,paused=false,speed=1,soundOn=true;
+let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=10,lowPower=false;
+let timer=null,animT=0,audioCtx=null;
+
+function beep(freq=520,dur=0.055,type='sine',gain=0.035){
+  if(!soundOn)return;
+  try{
+    const Ctx=window.AudioContext||window.webkitAudioContext;
+    if(!Ctx)return;
+    if(!audioCtx)audioCtx=new Ctx();
+    if(audioCtx.state==='suspended')audioCtx.resume();
+    const o=audioCtx.createOscillator(),gn=audioCtx.createGain();
+    o.type=type;o.frequency.value=freq;gn.gain.value=gain;
+    o.connect(gn);gn.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(_){}
+}
+
+function addPopup(x,y,txt,color='#ff9aa2'){
+  popups.push({x:x*S+24,y:y*S+18,txt,color,t:Date.now()});
+}
+
+function burst(x,y,color='#ff8a8a',n=8){
+  const cx=x*S+24,cy=y*S+24;
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=18+Math.random()*42;
+    particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.45+Math.random()*0.25,age:0,c:color,r:2+Math.random()*2});
+  }
+}
+
+function isDepot(x,y){return x>=6&&x<=8&&y>=3&&y<=5}
+function portDir(x,y){
+  if(isDepot(x,y))return null;
+  if(y>=3&&y<=5&&x===5)return 2;
+  if(y>=3&&y<=5&&x===9)return 0;
+  if(x>=6&&x<=8&&y===2)return 3;
+  if(x>=6&&x<=8&&y===6)return 1;
+  return null;
+}
+
+function power(){
+  const src=[[7,4]];
+  const poles=Object.keys(map).filter(k=>map[k].t==='pole').map(k=>k.split(',').map(Number));
+  const used=new Set();
+  powered=new Set();
+  powerLinks=[];
+  for(let i=0;i<src.length;i++){
+    const[x,y]=src[i];
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+      const nx=x+a,ny=y+b;
+      if(nx>=0&&ny>=0&&nx<W&&ny<H)powered.add(nx+','+ny);
+    }
+    for(const p of poles){
+      const pk=p.join(',');
+      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=3){
+        used.add(pk);
+        powerLinks.push([x,y,p[0],p[1]]);
+        src.push(p);
+      }
+    }
+  }
+  powerCap=10;
+  powerUsed=0;
+  for(const k in map){
+    const m=map[k];
+    if(!powered.has(k))continue;
+    if(m.t==='solar')powerCap+=6*(m.lv||1);
+    if(PWR_USE[m.t])powerUsed+=PWR_USE[m.t];
+  }
+  lowPower=powerUsed>powerCap;
+}
+
+function machineCount(){
+  return Object.values(map).filter(m=>m.t!=='depot').length;
+}
+
+function formatTime(sec){
+  const m=Math.floor(sec/60),s=Math.floor(sec%60);
+  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+
+function showStartOverlay(hasSave){
+  const ov=document.getElementById('overlay');
+  ov.classList.remove('hidden');
+  document.getElementById('ovTitle').textContent='Game Build Base';
+  document.getElementById('ovDesc').innerHTML='Xây dựng dây chuyền khai thác Quặng, Than, Trồng cây, Tinh luyện, Lắp ráp và Sản xuất Pin để đạt <b>'+GOAL+' điểm giao hàng</b>.';
+  document.getElementById('ovStats').innerHTML=hasSave?'<span class="chip">Đã có bản lưu: '+done+' / '+GOAL+' điểm</span>':'';
+  const btns=document.getElementById('ovBtns');
+  btns.innerHTML='';
+  if(hasSave){
+    const b1=document.createElement('button');b1.className='primary';b1.textContent='Tiếp tục chơi';
+    b1.onclick=()=>{started=true;paused=false;ov.classList.add('hidden');updateControls();beep(620,0.08,'triangle',0.04)};
+    btns.append(b1);
+  }
+  const b2=document.createElement('button');b2.className=hasSave?'':'primary';b2.textContent='Chơi mới';
+  b2.onclick=()=>{reset(true);started=true;won=false;paused=false;ov.classList.add('hidden');updateControls();beep(520,0.08,'triangle',0.04)};
+  btns.append(b2);
+}
+
+function showWinOverlay(){
+  won=true;
+  const ov=document.getElementById('overlay');
+  ov.classList.remove('hidden');
+  const sec=simTicks*0.3;
+  const rate=Math.round(done/Math.max(1/60,sec/60));
+  document.getElementById('ovTitle').textContent='Hoàn Thành Nhiệm Vụ!';
+  document.getElementById('ovDesc').textContent='Trạm sản xuất của bạn đã đạt mục tiêu giao hàng.';
+  document.getElementById('ovStats').innerHTML=
+    '<span class="chip">Điểm: '+done+' / '+GOAL+'</span>'+
+    '<span class="chip">Thời gian: '+formatTime(sec)+'</span>'+
+    '<span class="chip">Tốc độ: '+rate+'/phút</span>'+
+    '<span class="chip">Công trình: '+machineCount()+'</span>';
+  const btns=document.getElementById('ovBtns');
+  btns.innerHTML='';
+  const b1=document.createElement('button');b1.className='primary';b1.textContent='Chơi lại';
+  b1.onclick=()=>{reset(true);won=false;started=true;paused=false;ov.classList.add('hidden');updateControls()};
+  btns.append(b1);
+  const b2=document.createElement('button');b2.textContent='Xem tiếp bản đồ';
+  b2.onclick=()=>{ov.classList.add('hidden');paused=true;updateControls()};
+  btns.append(b2);
+  beep(880,0.12,'triangle',0.05);
+  setTimeout(()=>beep(1100,0.15,'triangle',0.05),130);
+}
+
+function reset(clearSave=false){
+  map={};
+  for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+  done=0;oreStock=0;coalStock=0;bioStock=0;drones=[];popups=[];particles=[];
+  tick=0;simTicks=0;paused=false;won=false;
+  if(clearSave)localStorage.removeItem(SAVE_KEY);
+  power();updateControls();save();
+}
+
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({map,done,oreStock,coalStock,bioStock,simTicks}));
+  }catch(_){}
+}
+
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw)return false;
+    const data=JSON.parse(raw);
+    if(!data||!data.map)return false;
+    map=data.map;done=data.done||0;oreStock=data.oreStock||0;coalStock=data.coalStock||0;bioStock=data.bioStock||0;simTicks=data.simTicks||0;
+    drones=[];popups=[];particles=[];
+    for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+    power();
+    return true;
+  }catch(_){return false}
+}
+
+function give(to,item,tx,ty){
+  if(!to)return false;
+  if(to.t==='belt'){if(to.item)return false;to.item=item;to.moved=tick;return true}
+  if(to.t==='splitter'){if(to.item)return false;to.item=item;to.moved=tick;return true}
+  if(to.t==='depot'){
+    if(item==='part'){done+=1;addPopup(7,4,'+1','#ff9e9e');burst(7,4,'#ff8a8a',10);beep(720,0.08,'triangle',0.05)}
+    if(item==='cell'){done+=2;addPopup(7,4,'+2 PIN','#fecdd3');burst(7,4,'#fda4af',14);beep(880,0.09,'triangle',0.05)}
+    if(done>=GOAL&&!won)showWinOverlay();
+    return true;
+  }
+  if(to.t==='furnace'&&item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
+  if(to.t==='refiner'){
+    if(item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
+    if(item==='coal'&&(to.c||0)<4){to.c=(to.c||0)+1;return true}
+  }
+  if(to.t==='asm'&&item==='plate'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
+  if(to.t==='battery'){
+    if(item==='plate'&&(to.n||0)<5){to.n=(to.n||0)+1;return true}
+    if(item==='bio'&&(to.b||0)<5){to.b=(to.b||0)+1;return true}
+  }
+  return false;
+}
+
+function takeStock(){
+  const order=['ore','coal','bio'];
+  for(let i=0;i<3;i++){
+    const kind=order[(portCycle+i)%3];
+    if(kind==='ore'&&oreStock>0){oreStock--;portCycle=(portCycle+1)%3;return'ore'}
+    if(kind==='coal'&&coalStock>0){coalStock--;portCycle=(portCycle+1)%3;return'coal'}
+    if(kind==='bio'&&bioStock>0){bioStock--;portCycle=(portCycle+1)%3;return'bio'}
+  }
+  return null;
+}
+
+function step(){
+  if(!started||paused||won)return;
+  tick++;
+  simTicks++;
+  const now=Date.now();
+  const canRunPower=!lowPower;
+
+  for(const k in map){
+    const m=map[k],[x,y]=k.split(',').map(Number);
+    const lv=m.lv||1;
+    const d=m.d||0;
+    const to=map[(x+DIR[d][0])+','+(y+DIR[d][1])];
+
+    if(m.t==='belt'){
+      if(m.item&&m.moved!==tick&&give(to,m.item))m.item=null;
+      continue;
+    }
+    if(m.t==='splitter'){
+      if(m.item&&m.moved!==tick){
+        const dirs=[d,(d+1)%4,(d+3)%4];
+        const start=m.sp||0;
+        for(let i=0;i<3;i++){
+          const nd=dirs[(start+i)%3];
+          const target=map[(x+DIR[nd][0])+','+(y+DIR[nd][1])];
+          if(give(target,m.item)){m.item=null;m.sp=(start+i+1)%3;break}
+        }
+      }
+      continue;
+    }
+    if(!powered.has(k)||!canRunPower){m.active=false;continue}
+
+    if(m.t==='miner'){
+      const kind=oreMap[k];
+      if(kind){
+        m.active=true;
+        const need=Math.max(2,6-(lv-1)*2);
+        if(++m.p>=need){drones.push({x:x*S+24,y:y*S+24,kind,s:now});m.p=0}
+      }else m.active=false;
+      continue;
+    }
+    if(m.t==='planter'){
+      if(soilMap[k]){
+        m.active=true;
+        const need=Math.max(2,6-(lv-1)*2);
+        if(++m.p>=need){drones.push({x:x*S+24,y:y*S+24,kind:'bio',s:now});m.p=0}
+      }else m.active=false;
+      continue;
+    }
+    if(m.t==='port'){
+      if(!m.out){
+        const picked=takeStock();
+        if(picked)m.out=picked;
+      }
+      m.active=Boolean(m.out||oreStock>0||coalStock>0||bioStock>0);
+    }
+    if(m.out){
+      if(give(to,m.out))m.out=null;
+      continue;
+    }
+    if(m.t==='furnace'){
+      const need=Math.max(2,5-(lv-1)*2);
+      if((m.n||0)>=1){m.active=true;if(++m.p>=need){m.out='plate';m.n--;m.p=0;burst(x,y,'#fca5a5',4)}}
+      else{m.active=false;m.p=0}
+    }
+    if(m.t==='refiner'){
+      const need=Math.max(2,6-(lv-1)*2);
+      if((m.n||0)>=2&&(m.c||0)>=1){
+        m.active=true;
+        if(++m.p>=need){m.out='plate';m.n-=2;m.c--;m.p=0;addPopup(x,y,'+Tấm','#fecdd3');burst(x,y,'#f472b6',6)}
+      }else{m.active=false;m.p=0}
+    }
+    if(m.t==='asm'){
+      const need=Math.max(3,8-(lv-1)*2);
+      if((m.n||0)>=2){m.active=true;if(++m.p>=need){m.out='part';m.n-=2;m.p=0;burst(x,y,'#ff8a8a',6)}}
+      else{m.active=false;m.p=0}
+    }
+    if(m.t==='battery'){
+      const need=Math.max(3,7-(lv-1)*2);
+      if((m.n||0)>=1&&(m.b||0)>=1){
+        m.active=true;
+        if(++m.p>=need){m.out='cell';m.n--;m.b--;m.p=0;addPopup(x,y,'+Pin','#fda4af');burst(x,y,'#fb7185',8)}
+      }else{m.active=false;m.p=0}
+    }
+  }
+
+  const dur=2000/speed;
+  const kept=[];
+  for(const d of drones){
+    if(now-d.s<dur)kept.push(d);
+    else if(d.kind==='coal')coalStock++;
+    else if(d.kind==='bio')bioStock++;
+    else oreStock++;
+  }
+  drones=kept;
+  if(tick%20===0)save();
+}
+
+function restartTimer(){
+  if(timer)clearInterval(timer);
+  timer=setInterval(step,300/speed);
+}
+
+function text(s,x,y,c,z){
+  g.fillStyle=c;g.font='bold '+z+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);
+}
+
+function drawItem(t,x,y){
+  g.save();
+  g.translate(x,y);
+  g.strokeStyle='#1a0508';g.lineWidth=1.4;
+  if(t==='ore'){
+    g.fillStyle='#a8431b';g.beginPath();g.moveTo(-7,-3);g.lineTo(-2,-8);g.lineTo(7,-4);g.lineTo(8,4);g.lineTo(1,8);g.lineTo(-7,5);g.closePath();g.fill();g.stroke();
+  }else if(t==='coal'){
+    g.fillStyle='#2c1116';g.fillRect(-7,-6,14,12);g.strokeRect(-7,-6,14,12);
+    g.fillStyle='#fda4af';g.fillRect(-3,-2,3,3);
+  }else if(t==='bio'){
+    g.fillStyle='#ec4899';g.beginPath();g.arc(0,0,7,0,Math.PI*2);g.fill();g.stroke();
+    g.fillStyle='#fbcfe8';g.beginPath();g.arc(-2,-2,2.5,0,Math.PI*2);g.fill();
+  }else if(t==='plate'){
+    g.fillStyle='#ffe4e6';g.fillRect(-8,-6,16,12);g.strokeRect(-8,-6,16,12);
+    g.fillStyle='#fda4af';g.fillRect(-5,-3,10,2);
+  }else if(t==='part'){
+    g.fillStyle='#ff5c5c';g.fillRect(-7,-7,14,14);g.strokeRect(-7,-7,14,14);
+    g.fillStyle='#1a0508';g.fillRect(-3,-3,6,6);
+  }else if(t==='cell'){
+    g.fillStyle='#f43f5e';g.fillRect(-6,-8,12,16);g.strokeRect(-6,-8,12,16);
+    g.fillStyle='#fff';g.fillRect(-3,-4,6,3);g.fillRect(-3,1,6,3);
+  }
+  g.restore();
+}
+
+function drawBelt(px,py,d,it){
+  const cx=px+24,cy=py+24;
+  g.fillStyle='#2a0e13';g.fillRect(px+2,py+2,S-4,S-4);
+  g.strokeStyle='#5a212a';g.lineWidth=1;g.strokeRect(px+2.5,py+2.5,S-5,S-5);
+  g.save();g.translate(cx,cy);g.rotate(d*Math.PI/2);
+  g.strokeStyle='#a82c3e';g.lineWidth=3;
+  const off=(animT*28)%14;
+  for(let x=-21+off;x<20;x+=14){
+    g.beginPath();g.moveTo(x-4,-11);g.lineTo(x+4,0);g.lineTo(x-4,11);g.stroke();
+  }
+  g.restore();
+  if(it)drawItem(it,cx,cy);
+}
+
+function drawProgress(px,py,val,max){
+  if(!val)return;
+  const w=S-12,r=Math.min(1,val/max);
+  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(px+6,py+S-9,w,4.5);
+  g.fillStyle='#ff7b7b';g.fillRect(px+6,py+S-9,w*r,4.5);
+}
+
+function drawStatusDot(px,py,ok,active){
+  g.fillStyle=!ok?'#ff1e42':active?'#4ade80':'#facc15';
+  g.beginPath();g.arc(px+S-8,py+8,3.6,0,Math.PI*2);g.fill();
+  g.strokeStyle='#1a0508';g.lineWidth=1;g.stroke();
+}
+
+function canPlace(x,y){
+  if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return false;
+  const k=x+','+y;
+  if(tool==='del')return Boolean(map[k]);
+  if(tool==='upgrade')return Boolean(map[k]&&map[k].t!=='belt'&&map[k].t!=='port'&&map[k].t!=='splitter'&&(map[k].lv||1)<2);
+  if(tool==='miner')return Boolean(oreMap[k]);
+  if(tool==='planter')return Boolean(soilMap[k]);
+  if(tool==='port')return portDir(x,y)!==null;
+  return true;
+}
+
+function draw(){
+  const dt=0.016;
+  if(started&&!paused)animT+=dt*speed;
+  const now=Date.now();
+  g.clearRect(0,0,cv.width,cv.height);
+
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+    const k=x+','+y,px=x*S,py=y*S,m=map[k],cx=px+24,cy=py+24;
+    const isPwr=powered.has(k);
+    g.fillStyle=isPwr?((x+y)%2?'#571c24':'#501921'):((x+y)%2?'#2c1015':'#280e13');
+    g.fillRect(px,py,S,S);
+    g.strokeStyle='rgba(255,150,150,.06)';g.lineWidth=1;g.strokeRect(px+.5,py+.5,S-1,S-1);
+
+    const ore=oreMap[k];
+    if(ore){
+      g.fillStyle=ore==='coal'?'#3b0e18':'#8a1d1d';
+      for(const[a,b]of[[7,9],[29,13],[17,31]])g.fillRect(px+a,py+b,11,9);
+      g.fillStyle=ore==='coal'?'#fda4af':'#fca5a5';
+      g.fillRect(px+9,py+11,4,4);g.fillRect(px+31,py+15,4,4);
+    }
+    if(soilMap[k]){
+      g.fillStyle='#5f1830';g.fillRect(px+4,py+4,S-8,S-8);
+      g.strokeStyle='#f472b6';g.lineWidth=1;g.strokeRect(px+6,py+6,S-12,S-12);
+    }
+    if(!m)continue;
+    if(m.t==='belt'){drawBelt(px,py,m.d,m.item);continue}
+    if(m.t==='depot'){g.fillStyle=COL.depot;g.fillRect(px,py,S,S);continue}
+
+    const pop=m.born?Math.max(0,1-(now-m.born)/180):0;
+    g.save();
+    if(pop>0){const sc=1+Math.sin(pop*Math.PI)*0.12;g.translate(cx,cy);g.scale(sc,sc);g.translate(-cx,-cy)}
+
+    g.fillStyle='rgba(0,0,0,.32)';g.fillRect(px+5,py+6,S-6,S-6);
+    g.fillStyle=COL[m.t];g.fillRect(px+3,py+3,S-6,S-6);
+    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1.2;g.strokeRect(px+3.5,py+3.5,S-7,S-7);
+
+    const lv=m.lv||1;
+    if(lv>1)text('L2',px+12,py+10,'#fff',9);
+
+    const hasPwr=isPwr&&!lowPower;
+    if(m.t==='splitter'){
+      text('CHIA',cx,cy-6,'#fff',10);
+      text(ARW[m.d],cx,cy+10,'#fde68a',14);
+      if(m.item)drawItem(m.item,cx,cy);
+    }else if(m.t==='solar'){
+      g.fillStyle='#5c141d';g.fillRect(px+8,py+10,S-16,S-20);
+      g.strokeStyle='#fda4af';g.lineWidth=1;
+      g.beginPath();g.moveTo(cx,py+10);g.lineTo(cx,py+38);g.moveTo(px+8,cy);g.lineTo(px+40,cy);g.stroke();
+      text('+'+(6*lv)+'⚡',cx,cy+14,'#ffe4e6',10);
+      drawStatusDot(px,py,isPwr,true);
+    }else if(m.t==='pole'){
+      text('⚡',cx,cy-1,'#1a0508',22);
+    }else if(m.t==='miner'){
+      g.save();g.translate(cx,cy-3);
+      if(hasPwr&&oreMap[k])g.rotate(animT*5.5*lv);
+      g.strokeStyle='#1a0508';g.lineWidth=3;
+      g.beginPath();g.moveTo(-10,0);g.lineTo(10,0);g.moveTo(0,-10);g.lineTo(0,10);g.stroke();
+      g.restore();
+      drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='planter'){
+      const sway=hasPwr?Math.sin(animT*4)*2:0;
+      g.fillStyle='#fbcfe8';g.beginPath();g.arc(cx+sway,cy-5,8,0,Math.PI*2);g.fill();
+      text('CÂY',cx,cy+10,'#1a0508',10);
+      drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='furnace'){
+      if(m.active&&hasPwr){
+        const r=9+Math.sin(animT*10)*2;
+        g.fillStyle='rgba(255,190,120,.65)';g.beginPath();g.arc(cx,cy-4,r,0,Math.PI*2);g.fill();
+      }
+      text('LÒ '+ARW[m.d],cx,cy-6,'#fff',11);
+      text('Q:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
+      drawProgress(px,py,m.p,Math.max(2,5-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='refiner'){
+      text('TINH '+ARW[m.d],cx,cy-6,'#fff',10);
+      text((m.n||0)+'Q/'+(m.c||0)+'T',cx,cy+10,'#ffe4e6',9);
+      drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='asm'){
+      g.save();g.translate(cx,cy-4);if(m.active&&hasPwr)g.rotate(animT*3.5);
+      g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=2;g.strokeRect(-7,-7,14,14);g.restore();
+      text('RÁP '+ARW[m.d],cx,cy-6,'#fff',11);
+      text('T:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
+      drawProgress(px,py,m.p,Math.max(3,8-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='battery'){
+      text('PIN '+ARW[m.d],cx,cy-6,'#1a0508',10);
+      text((m.n||0)+'T/'+(m.b||0)+'N',cx,cy+10,'#1a0508',9);
+      drawProgress(px,py,m.p,Math.max(3,7-(lv-1)*2));
+      drawStatusDot(px,py,hasPwr,m.active);
+    }else if(m.t==='port'){
+      text('XUẤT',cx,cy-6,'#fff',11);
+      text(ARW[m.d],cx,cy+10,'#fff',15);
+      drawStatusDot(px,py,hasPwr,m.active);
+    }
+    g.restore();
+  }
+
+  g.save();
+  g.strokeStyle=lowPower?'rgba(255,30,66,.95)':'rgba(255,150,150,.55)';
+  g.lineWidth=2;g.setLineDash([5,5]);g.lineDashOffset=-animT*20;
+  for(const[x1,y1,x2,y2]of powerLinks){
+    g.beginPath();g.moveTo(x1*S+24,y1*S+24);g.lineTo(x2*S+24,y2*S+24);g.stroke();
+  }
+  g.restore();
+
+  if(hover&&started){
+    const[hx,hy]=hover;
+    if(hx>=0&&hy>=0&&hx<W&&hy<H){
+      const ok=canPlace(hx,hy);
+      g.save();
+      g.strokeStyle=ok?'#ff9aa2':'#ff1e42';g.lineWidth=3;
+      g.strokeRect(hx*S+2,hy*S+2,S-4,S-4);
+      if(ok&&['belt','splitter','port','furnace','refiner','asm','battery'].includes(tool)){
+        const d=tool==='port'?portDir(hx,hy):dir;
+        text(ARW[d],hx*S+24,hy*S+24,'rgba(255,255,255,.9)',22);
+      }
+      g.restore();
+    }
+  }
+
+  g.strokeStyle='#ff6b6b';g.lineWidth=3;
+  g.strokeRect(6*S+1.5,3*S+1.5,3*S-3,3*S-3);
+  text('CĂN CỨ',7*S+24,4*S+8,'#fff',17);
+  text('Q:'+oreStock+' T:'+coalStock+' N:'+bioStock,7*S+24,4*S+32,'#ffe4e6',11);
+
+  const dur=2000/speed;
+  for(const d of drones){
+    const q=Math.min(1,(now-d.s)/dur);
+    const x=d.x+(7*S+24-d.x)*q;
+    const y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*36;
+    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x,y+26,10,4,0,0,Math.PI*2);g.fill();
+    g.fillStyle='#ffe4e6';g.fillRect(x-12,y-3,24,6);
+    for(const a of[-12,12]){
+      g.strokeStyle='#fff';g.lineWidth=2;
+      const rw=6+Math.sin(animT*35)*3;
+      g.beginPath();g.moveTo(x+a-rw,y-5);g.lineTo(x+a+rw,y-5);g.stroke();
+    }
+    drawItem(d.kind||'ore',x,y+9);
+  }
+
+  particles=particles.filter(p=>{
+    p.age+=dt;
+    if(p.age>=p.life)return false;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;
+    g.save();g.globalAlpha=1-p.age/p.life;g.fillStyle=p.c;
+    g.beginPath();g.arc(p.x,p.y,p.r,0,Math.PI*2);g.fill();g.restore();
+    return true;
+  });
+
+  popups=popups.filter(p=>{
+    const age=(now-p.t)/1000;
+    if(age>1.1)return false;
+    g.save();g.globalAlpha=1-age/1.1;
+    text(p.txt,p.x,p.y-age*24,p.color,13);g.restore();
+    return true;
+  });
+
+  const sec=simTicks*0.3;
+  const rate=Math.round(done/Math.max(1/60,sec/60));
+  document.getElementById('st').textContent='Điểm: '+done+' / '+GOAL;
+  const pwEl=document.getElementById('pw');
+  pwEl.textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI)':'');
+  pwEl.className='chip'+(lowPower?' over':'');
+  document.getElementById('stStock').textContent='Q:'+oreStock+' · T:'+coalStock+' · N:'+bioStock;
+  document.getElementById('rate').textContent=rate+'/phút';
+  document.getElementById('clock').textContent=formatTime(sec);
+}
+
+function setHint(msg){document.getElementById('hint').textContent=msg}
+
+function place(x,y){
+  if(!started||won||x<0||y<0||x>=W||y>=H||isDepot(x,y))return;
+  const k=x+','+y;
+  if(tool==='del'){
+    if(map[k]){delete map[k];burst(x,y,'#ff4d6d',6);power();save();beep(260,0.05,'sawtooth',0.03)}
+    return;
+  }
+  if(tool==='upgrade'){
+    const m=map[k];
+    if(!m||m.t==='belt'||m.t==='port'||m.t==='splitter'||(m.lv||1)>=2){setHint('Chỉ nâng cấp được máy/pin/trụ lên Lv.2.');return}
+    m.lv=2;m.born=Date.now();
+    addPopup(x,y,'Lv.2!','#facc15');burst(x,y,'#facc15',10);
+    beep(660,0.09,'triangle',0.05);setHint('Đã nâng cấp lên Lv.2.');
+    power();save();return;
+  }
+  if(tool==='miner'&&!oreMap[k]){setHint('Máy khoan chỉ đặt được trên ô Quặng hoặc Than.');return}
+  if(tool==='planter'&&!soilMap[k]){setHint('Máy trồng cây chỉ đặt được trên ô đất hồng (phải giữa).');return}
+  if(tool==='port'){
+    const pd=portDir(x,y);
+    if(pd===null){setHint('Cổng xuất phải đặt sát viền căn cứ.');return}
+    map[k]={t:'port',d:pd,n:0,c:0,b:0,p:0,lv:1,active:false,born:Date.now()};
+  }else{
+    map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,sp:0,lv:1,active:false,born:Date.now()};
+  }
+  burst(x,y,'#ff9aa2',5);
+  beep(480,0.05,'sine',0.035);
+  power();
+  setHint(lowPower?'Thiếu điện! Đặt thêm Pin MT hoặc nâng cấp Lv.2.':'');
+  save();
+}
+
+function cell(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]}
+
+cv.onpointerdown=e=>{
+  down=true;cv.setPointerCapture(e.pointerId);
+  last=cell(e);hover=last;place(...last);
+};
+cv.onpointerup=cv.onpointercancel=()=>down=false;
+cv.onpointerleave=()=>{hover=null};
+cv.onpointermove=e=>{
+  const c=cell(e);hover=c;
+  if(!down||(tool!=='belt'&&tool!=='del'))return;
+  while(c[0]!==last[0]||c[1]!==last[1]){
+    const i=c[0]!==last[0]?0:1,n=[...last];n[i]+=Math.sign(c[i]-last[i]);
+    const d=i===0?(n[0]>last[0]?0:2):(n[1]>last[1]?1:3),p=map[last+''];
+    if(tool==='belt'){dir=d;if(p&&p.t==='belt')p.d=d}
+    last=n;
+    if(!(tool==='belt'&&map[n+'']&&map[n+''].t!=='belt'))place(...n);
+  }
+  label();
+};
+
+const bar=document.getElementById('bar'),ctrl=document.getElementById('ctrl');
+const toolKeys=Object.keys(NAME);
+const tools=toolKeys.map(t=>{
+  const b=document.createElement('button');
+  b.className='tbtn';
+  b.innerHTML='<span class="dot" style="background:'+COL[t]+'"></span>'+NAME[t];
+  b.onclick=()=>{tool=t;setHint('');label()};
+  bar.append(b);
+  return[t,b];
+});
+
+function cbtn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;ctrl.append(b);return b}
+const rot=cbtn('',()=>{dir=(dir+1)%4;label()});
+const pauseBtn=cbtn('',()=>{if(!started||won)return;paused=!paused;updateControls()});
+const speedBtn=cbtn('',()=>{speed=speed===1?2:1;restartTimer();updateControls()});
+const soundBtn=cbtn('',()=>{soundOn=!soundOn;updateControls()});
+cbtn('Xuất save',()=>{
+  const data=JSON.stringify({map,done,oreStock,coalStock,bioStock,simTicks});
+  navigator.clipboard?.writeText(data).catch(()=>{});
+  setHint('Đã copy JSON lưu vào clipboard.');
+});
+cbtn('Làm lại',()=>{reset(true);started=true;won=false;document.getElementById('overlay').classList.add('hidden');setHint('Đã đặt lại bản đồ.')});
+
+function updateControls(){
+  pauseBtn.textContent=paused?'Tiếp tục':'Tạm dừng';
+  pauseBtn.setAttribute('aria-pressed',paused);
+  speedBtn.textContent='Tốc độ '+speed+'x';
+  speedBtn.setAttribute('aria-pressed',speed===2);
+  soundBtn.textContent=soundOn?'Âm: Bật':'Âm: Tắt';
+  soundBtn.setAttribute('aria-pressed',soundOn);
+}
+function label(){
+  tools.forEach(([t,b])=>b.setAttribute('aria-pressed',t===tool));
+  rot.textContent='Xoay '+ARW[dir];
+}
+
+onkeydown=e=>{
+  const k=e.key.toLowerCase();
+  if(k==='r')rot.click();
+  else if(e.code==='Space'){e.preventDefault();pauseBtn.click()}
+  else if(e.key>='1'&&e.key<='9'){
+    const idx=Number(e.key)-1;
+    if(toolKeys[idx]){tool=toolKeys[idx];setHint('');label()}
+  }
+};
+
+const hasSave=load();
+if(!hasSave)reset(false);
+updateControls();label();restartTimer();showStartOverlay(hasSave);
+(function loop(){draw();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
