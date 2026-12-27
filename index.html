@@ -3,78 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Game Build Base</title>
-<meta name="claude:search" content="Game xây nhà máy tự động trên lưới. Người chơi đặt máy khoan, máy trồng cây, băng chuyền, lò nung, máy tinh luyện, máy lắp ráp, máy sản xuất pin, trụ điện và pin mặt trời.">
+<title>Game Build Base — AIC Endfield</title>
+<meta name="claude:search" content="Game xây nhà máy tự động trên lưới phong cách AIC Endfield. Người chơi đặt máy khoan, máy trồng cây, băng chuyền, bộ chia, lò luyện, bộ tinh luyện, máy lắp ráp, máy đóng gói pin, cột truyền điện và pin mặt trời.">
 <style>
-:root{--bg:#2a1215;--ink:#ffe8e8;--card:#431c21;--hi:#ff5c5c;--ok:#ff7b7b;--err:#ff2e4c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
-body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:820px;margin-inline:auto}
-h1{font-size:20px;margin:0 0 4px;color:#ff8a8a}
+:root{--bg:#0e1319;--ink:#e6eef7;--card:#17202b;--hi:#38bdf8;--ok:#22d3ee;--err:#f43f5e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:940px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px;color:#7dd3fc;letter-spacing:.3px}
 p{margin:6px 0}
 #hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;margin:6px 0 8px}
-#hud span{background:var(--card);border:1px solid #6b2931;padding:4px 10px;border-radius:4px;font-size:13px}
-#bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-button{font:inherit;color:var(--ink);background:var(--card);border:2px solid #6b2931;border-radius:4px;padding:7px 10px;cursor:pointer}
-button[aria-pressed=true]{border-color:var(--hi);background:#64232b}
+#hud span{background:var(--card);border:1px solid #2b3a4d;padding:4px 10px;border-radius:4px;font-size:13px}
+canvas{width:100%;display:block;touch-action:none;border-radius:4px;background:#0b0f14;border:2px solid #2f4359}
+#bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid #2b3a4d;border-radius:4px;padding:7px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--hi);background:#1b3347}
 button:hover{filter:brightness(1.12)}
-canvas{width:100%;display:block;touch-action:none;border-radius:4px;background:#240c10;border:2px solid #7a2630}
-#hint{font-size:13px;color:#ff9e9e;min-height:1.4em}
-.note{font-size:13px;opacity:.9}
+#hint{font-size:13px;color:#7dd3fc;min-height:1.4em}
+.note{font-size:13px;opacity:.9;color:#cbd5e1}
 </style>
 </head>
 <body>
-<h1>Game Build Base</h1>
+<h1>Game Build Base · AIC</h1>
 <div id="hud">
-  <span id="st">Điểm giao: 0 / 40</span>
-  <span id="pw">Điện: 0 / 10</span>
-  <span id="stStock">Q: 0 | T: 0 | Nhựa: 0</span>
+  <span id="st">Điểm giao: 0 / 50</span>
+  <span id="pw">Điện: 0 / 14</span>
+  <span id="stStock">Q: 0 | T: 0 | Sinh khối: 0</span>
   <span id="rate">Tốc độ: 0/phút</span>
 </div>
+<canvas id="c" width="864" height="480" aria-label="Bản đồ nhà máy AIC"></canvas>
 <div id="bar"></div>
-<canvas id="c" width="672" height="432" aria-label="Bản đồ nhà máy"></canvas>
 <p id="hint"></p>
-<p class="note"><b>Chuỗi sản xuất:</b> Khoan (Quặng/Than) hoặc Trồng cây (ô đất trồng → Nhựa) → Drone về Căn cứ → Cổng xuất → Băng chuyền → Lò/Tinh luyện (Tấm) → <b>Lắp ráp</b> (2 Tấm = Linh kiện, +1) hoặc <b>Sản xuất pin</b> (1 Tấm + 1 Nhựa = Pin, +2) → Băng chuyền về Căn cứ.</p>
+<p class="note"><b>Chuỗi AIC:</b> Khoan (Quặng/Than) hoặc Trồng cây (ô đất xanh-ngọc → Sinh khối) → Drone về Cốt lõi → Cổng xuất → Băng chuyền / Bộ chia → Lò luyện hoặc Tinh luyện (Tấm) → <b>Lắp ráp AIC</b> (2 Tấm = +1) hoặc <b>Đóng gói pin</b> (1 Tấm + 1 Sinh khối = +2) → Cốt lõi.</p>
 <p class="note"><b>Mẹo:</b> Dùng <b>Nâng cấp</b> để tăng Lv.2 cho máy. Phím <b>R</b> xoay hướng, <b>Space</b> tạm dừng, kéo chuột vẽ băng chuyền hoặc xoá.</p>
 <script>
-const W=14,H=9,S=48,GOAL=40,SAVE_KEY='game_build_base_red_v4';
+const W=18,H=10,S=48,GOAL=50,SAVE_KEY='game_build_base_aic_v4';
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const DIR=[[1,0],[0,1],[-1,0],[0,-1]],ARW=['→','↓','←','↑'];
 
 const NAME={
   belt:'Băng chuyền',
+  splitter:'Bộ chia',
   port:'Cổng xuất',
-  miner:'Máy khoan',
+  miner:'Khoan AIC',
   planter:'Trồng cây',
-  furnace:'Lò nung',
+  furnace:'Lò luyện',
   refiner:'Tinh luyện',
-  asm:'Lắp ráp',
-  battery:'Sản xuất pin',
-  pole:'Trụ điện',
-  solar:'Pin mặt trời',
+  asm:'Lắp ráp AIC',
+  battery:'Đóng gói pin',
+  pole:'Cột điện',
+  solar:'Pin MT',
   upgrade:'Nâng cấp',
   del:'Xoá'
 };
 const COL={
-  miner:'#e05a47',
-  planter:'#db2777',
-  furnace:'#b91c1c',
-  refiner:'#9d174d',
-  asm:'#dc2626',
-  battery:'#fb7185',
-  pole:'#fda4af',
-  solar:'#991b1b',
-  depot:'#7f1d1d',
-  port:'#f43f5e'
+  miner:'#0284c7',
+  planter:'#0d9488',
+  furnace:'#334155',
+  refiner:'#1d4ed8',
+  asm:'#0369a1',
+  battery:'#0891b2',
+  pole:'#38bdf8',
+  solar:'#0f766e',
+  depot:'#1e293b',
+  port:'#22d3ee',
+  splitter:'#475569'
 };
 const PWR_USE={miner:1,planter:1,furnace:2,refiner:3,asm:3,battery:3,port:1};
 const oreMap={
-  '1,1':'ore','1,2':'ore','2,1':'ore','1,6':'ore','1,7':'ore','2,7':'ore','7,0':'ore','8,0':'ore',
-  '12,1':'coal','12,2':'coal','11,7':'coal','12,7':'coal'
+  '1,1':'ore','2,1':'ore','1,2':'ore','2,2':'ore',
+  '1,7':'ore','2,7':'ore','1,8':'ore','2,8':'ore',
+  '8,0':'ore','9,0':'ore','9,9':'ore',
+  '15,1':'coal','16,1':'coal','16,2':'coal',
+  '15,8':'coal','16,8':'coal','16,7':'coal'
 };
-const soilMap={'11,4':'bio','12,4':'bio','11,5':'bio','12,5':'bio'};
+const soilMap={
+  '14,4':'bio','15,4':'bio','14,5':'bio','15,5':'bio',
+  '2,4':'bio','3,5':'bio'
+};
 
 let map={},tool='belt',dir=0,done=0,oreStock=0,coalStock=0,bioStock=0,drones=[],popups=[];
 let tick=0,simTicks=0,portCycle=0,last=null,down=false,hover=null,paused=false,speed=1,soundOn=true;
-let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=10,lowPower=false;
+let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=14,lowPower=false;
 let timer=null,animT=0,audioCtx=null;
 
 function beep(freq=520,dur=0.06,type='sine',gain=0.04){
@@ -92,47 +100,47 @@ function beep(freq=520,dur=0.06,type='sine',gain=0.04){
   }catch(_){}
 }
 
-function addPopup(x,y,txt,color='#ff8a8a'){
+function addPopup(x,y,txt,color='#7dd3fc'){
   popups.push({x:x*S+24,y:y*S+18,txt,color,t:Date.now()});
 }
 
-function isDepot(x,y){return x>=6&&x<=8&&y>=3&&y<=5}
+function isDepot(x,y){return x>=8&&x<=10&&y>=3&&y<=5}
 function portDir(x,y){
   if(isDepot(x,y))return null;
-  if(y>=3&&y<=5&&x===5)return 2;
-  if(y>=3&&y<=5&&x===9)return 0;
-  if(x>=6&&x<=8&&y===2)return 3;
-  if(x>=6&&x<=8&&y===6)return 1;
+  if(y>=3&&y<=5&&x===7)return 2;
+  if(y>=3&&y<=5&&x===11)return 0;
+  if(x>=8&&x<=10&&y===2)return 3;
+  if(x>=8&&x<=10&&y===6)return 1;
   return null;
 }
 
 function power(){
-  const src=[[7,4]];
+  const src=[[9,4]];
   const poles=Object.keys(map).filter(k=>map[k].t==='pole').map(k=>k.split(',').map(Number));
   const used=new Set();
   powered=new Set();
   powerLinks=[];
   for(let i=0;i<src.length;i++){
     const[x,y]=src[i];
-    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+    for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){
       const nx=x+a,ny=y+b;
       if(nx>=0&&ny>=0&&nx<W&&ny<H)powered.add(nx+','+ny);
     }
     for(const p of poles){
       const pk=p.join(',');
-      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=3){
+      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=4){
         used.add(pk);
         powerLinks.push([x,y,p[0],p[1]]);
         src.push(p);
       }
     }
   }
-  powerCap=10;
+  powerCap=14;
   powerUsed=0;
   for(const k in map){
     const m=map[k];
     if(!powered.has(k))continue;
-    if(m.t==='solar')powerCap+=6*(m.lv||1);
+    if(m.t==='solar')powerCap+=8*(m.lv||1);
     if(PWR_USE[m.t])powerUsed+=PWR_USE[m.t];
   }
   lowPower=powerUsed>powerCap;
@@ -140,7 +148,7 @@ function power(){
 
 function reset(clearSave=false){
   map={};
-  for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+  for(let x=8;x<=10;x++)for(let y=3;y<=5;y++)map[x+','+y]={t:'depot'};
   done=0;oreStock=0;coalStock=0;bioStock=0;drones=[];popups=[];tick=0;simTicks=0;paused=false;
   if(clearSave)localStorage.removeItem(SAVE_KEY);
   power();updateControls();save();
@@ -165,7 +173,7 @@ function load(){
     bioStock=data.bioStock||0;
     simTicks=data.simTicks||0;
     drones=[];popups=[];
-    for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+    for(let x=8;x<=10;x++)for(let y=3;y<=5;y++)map[x+','+y]={t:'depot'};
     power();
     return true;
   }catch(_){return false}
@@ -173,10 +181,10 @@ function load(){
 
 function give(to,item){
   if(!to)return false;
-  if(to.t==='belt'){if(to.item)return false;to.item=item;to.moved=tick;return true}
+  if(to.t==='belt'||to.t==='splitter'){if(to.item)return false;to.item=item;to.moved=tick;return true}
   if(to.t==='depot'){
-    if(item==='part'){done+=1;addPopup(7,4,'+1','#ff9e9e');beep(720,0.08,'triangle',0.05)}
-    if(item==='cell'){done+=2;addPopup(7,4,'+2 PIN','#fecdd3');beep(880,0.09,'triangle',0.05)}
+    if(item==='part'){done+=1;addPopup(9,4,'+1','#7dd3fc');beep(720,0.08,'triangle',0.05)}
+    if(item==='cell'){done+=2;addPopup(9,4,'+2 PIN','#5eead4');beep(880,0.09,'triangle',0.05)}
     return true;
   }
   if(to.t==='furnace'&&item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
@@ -213,9 +221,22 @@ function step(){
   for(const k in map){
     const m=map[k],[x,y]=k.split(',').map(Number);
     const lv=m.lv||1;
-    const to=map[(x+DIR[m.d||0][0])+','+(y+DIR[m.d||0][1])];
+    const d=m.d||0;
+    const to=map[(x+DIR[d][0])+','+(y+DIR[d][1])];
     if(m.t==='belt'){
       if(m.item&&m.moved!==tick&&give(to,m.item))m.item=null;
+      continue;
+    }
+    if(m.t==='splitter'){
+      if(m.item&&m.moved!==tick){
+        const dirs=[d,(d+1)%4,(d+3)%4];
+        const start=m.sp||0;
+        for(let i=0;i<3;i++){
+          const nd=dirs[(start+i)%3];
+          const target=map[(x+DIR[nd][0])+','+(y+DIR[nd][1])];
+          if(give(target,m.item)){m.item=null;m.sp=(start+i+1)%3;break}
+        }
+      }
       continue;
     }
     if(!powered.has(k)||!canRunPower){m.active=false;continue}
@@ -257,7 +278,7 @@ function step(){
       const need=Math.max(2,6-(lv-1)*2);
       if((m.n||0)>=2&&(m.c||0)>=1){
         m.active=true;
-        if(++m.p>=need){m.out='plate';m.n-=2;m.c--;m.p=0;addPopup(x,y,'+Tấm','#fecdd3')}
+        if(++m.p>=need){m.out='plate';m.n-=2;m.c--;m.p=0;addPopup(x,y,'+Tấm','#bae6fd')}
       }else{m.active=false;m.p=0}
     }
     if(m.t==='asm'){
@@ -269,7 +290,7 @@ function step(){
       const need=Math.max(3,7-(lv-1)*2);
       if((m.n||0)>=1&&(m.b||0)>=1){
         m.active=true;
-        if(++m.p>=need){m.out='cell';m.n--;m.b--;m.p=0;addPopup(x,y,'+Pin','#fda4af')}
+        if(++m.p>=need){m.out='cell';m.n--;m.b--;m.p=0;addPopup(x,y,'+Pin','#5eead4')}
       }else{m.active=false;m.p=0}
     }
   }
@@ -300,23 +321,23 @@ function text(s,x,y,c,z){
 }
 
 function item(t,x,y){
-  const fill={ore:'#9a3412',coal:'#450a0a',bio:'#be185d',plate:'#ffe4e6',part:'#ff5c5c',cell:'#f43f5e'}[t]||'#9a3412';
+  const fill={ore:'#38bdf8',coal:'#475569',bio:'#14b8a6',plate:'#e2e8f0',part:'#0ea5e9',cell:'#2dd4bf'}[t]||'#38bdf8';
   g.fillStyle=fill;
   g.beginPath();g.arc(x,y,9,0,Math.PI*2);g.fill();
-  g.strokeStyle='#1a0508';g.lineWidth=1.5;g.stroke();
-  if(t==='part'){g.fillStyle='#1a0508';g.fillRect(x-3,y-3,6,6)}
+  g.strokeStyle='#090d12';g.lineWidth=1.5;g.stroke();
+  if(t==='part'){g.fillStyle='#090d12';g.fillRect(x-3,y-3,6,6)}
   if(t==='cell'){g.fillStyle='#fff';g.fillRect(x-4,y-2,8,4)}
 }
 
 function drawBelt(px,py,d,it){
   const cx=px+24,cy=py+24;
-  g.fillStyle='#341218';
+  g.fillStyle='#131a23';
   g.fillRect(px+3,py+3,S-6,S-6);
   g.save();
   g.translate(cx,cy);
   g.rotate(d*Math.PI/2);
-  g.strokeStyle='#9f2a3b';
-  g.lineWidth=3;
+  g.strokeStyle='#38bdf8';
+  g.lineWidth=2.5;
   const off=(animT*28)%14;
   for(let x=-21+off;x<20;x+=14){
     g.beginPath();
@@ -332,23 +353,23 @@ function drawBelt(px,py,d,it){
 function drawProgress(px,py,val,max){
   if(!val)return;
   const w=S-12,r=Math.min(1,val/max);
-  g.fillStyle='rgba(0,0,0,.5)';
+  g.fillStyle='rgba(0,0,0,.55)';
   g.fillRect(px+6,py+S-10,w,5);
-  g.fillStyle='#ff6b6b';
+  g.fillStyle='#38bdf8';
   g.fillRect(px+6,py+S-10,w*r,5);
 }
 
 function drawStatusDot(px,py,ok,active){
-  g.fillStyle=!ok?'#ff1e42':active?'#ff9e9e':'#fb7185';
+  g.fillStyle=!ok?'#f43f5e':active?'#22d3ee':'#94a3b8';
   g.beginPath();g.arc(px+S-9,py+9,4,0,Math.PI*2);g.fill();
-  g.strokeStyle='#1a0508';g.lineWidth=1;g.stroke();
+  g.strokeStyle='#090d12';g.lineWidth=1;g.stroke();
 }
 
 function canPlace(x,y){
   if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return false;
   const k=x+','+y;
   if(tool==='del')return Boolean(map[k]);
-  if(tool==='upgrade')return Boolean(map[k]&&map[k].t!=='belt'&&map[k].t!=='port'&&(map[k].lv||1)<2);
+  if(tool==='upgrade')return Boolean(map[k]&&map[k].t!=='belt'&&map[k].t!=='port'&&map[k].t!=='splitter'&&(map[k].lv||1)<2);
   if(tool==='miner')return Boolean(oreMap[k]);
   if(tool==='planter')return Boolean(soilMap[k]);
   if(tool==='port')return portDir(x,y)!==null;
@@ -362,20 +383,20 @@ function draw(){
 
   for(let x=0;x<W;x++)for(let y=0;y<H;y++){
     const k=x+','+y,px=x*S,py=y*S,m=map[k],cx=px+24,cy=py+24;
-    g.fillStyle=powered.has(k)?'#5c1d26':'#351318';
+    g.fillStyle=powered.has(k)?'#172433':'#101720';
     g.fillRect(px,py,S-1,S-1);
 
     const ore=oreMap[k];
     if(ore){
-      g.fillStyle=ore==='coal'?'#4c111e':'#991b1b';
+      g.fillStyle=ore==='coal'?'#273240':'#0c4a6e';
       for(const[a,b]of[[8,10],[30,14],[18,32]])g.fillRect(px+a,py+b,11,9);
-      g.fillStyle=ore==='coal'?'#fda4af':'#fca5a5';
+      g.fillStyle=ore==='coal'?'#94a3b8':'#38bdf8';
       g.fillRect(px+10,py+12,4,4);g.fillRect(px+32,py+16,4,4);
     }
     if(soilMap[k]){
-      g.fillStyle='#6b1d36';
+      g.fillStyle='#134e4a';
       g.fillRect(px+4,py+4,S-8,S-8);
-      g.strokeStyle='#f472b6';g.lineWidth=1;
+      g.strokeStyle='#2dd4bf';g.lineWidth=1;
       g.strokeRect(px+6,py+6,S-12,S-12);
     }
     if(!m)continue;
@@ -384,24 +405,30 @@ function draw(){
 
     g.fillStyle=COL[m.t];
     g.fillRect(px+3,py+3,S-6,S-6);
-    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;
+    g.strokeStyle='rgba(226,232,240,.25)';g.lineWidth=1.2;
     g.strokeRect(px+3,py+3,S-6,S-6);
 
     const lv=m.lv||1;
     if(lv>1)text('L2',px+12,py+9,'#fff',9);
 
     const hasPwr=powered.has(k)&&!lowPower;
+    if(m.t==='splitter'){
+      text('CHIA',cx,cy-6,'#fff',10);
+      text(ARW[m.d],cx,cy+10,'#7dd3fc',14);
+      if(m.item)item(m.item,cx,cy);
+      continue;
+    }
     if(m.t==='solar'){
-      g.fillStyle='#5c141d';g.fillRect(px+8,py+10,S-16,S-20);
-      text('+'+(6*lv)+'⚡',cx,cy+14,'#ffe4e6',10);
+      g.fillStyle='#0f172a';g.fillRect(px+8,py+10,S-16,S-20);
+      text('+'+(8*lv)+'⚡',cx,cy+14,'#5eead4',10);
       drawStatusDot(px,py,powered.has(k),true);
       continue;
     }
-    if(m.t==='pole'){text('⚡',cx,cy-1,'#1a0508',22);continue}
+    if(m.t==='pole'){text('⚡',cx,cy-1,'#e0f2fe',22);continue}
     if(m.t==='miner'){
       g.save();g.translate(cx,cy-3);
       if(hasPwr&&oreMap[k])g.rotate(animT*5*lv);
-      g.strokeStyle='#1a0508';g.lineWidth=3;
+      g.strokeStyle='#e0f2fe';g.lineWidth=3;
       g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.moveTo(0,-9);g.lineTo(0,9);g.stroke();
       g.restore();
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
@@ -410,51 +437,51 @@ function draw(){
     }
     if(m.t==='planter'){
       const sway=hasPwr?Math.sin(animT*4)*2:0;
-      g.fillStyle='#fbcfe8';
+      g.fillStyle='#5eead4';
       g.beginPath();g.arc(cx+sway,cy-5,8,0,Math.PI*2);g.fill();
-      text('CÂY',cx,cy+10,'#1a0508',10);
+      text('CÂY',cx,cy+10,'#042f2e',10);
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
       continue;
     }
     if(m.t==='furnace'){
-      if(m.active&&hasPwr){g.fillStyle='rgba(255,150,150,.55)';g.beginPath();g.arc(cx,cy-4,10,0,Math.PI*2);g.fill()}
+      if(m.active&&hasPwr){g.fillStyle='rgba(56,189,248,.35)';g.beginPath();g.arc(cx,cy-4,10,0,Math.PI*2);g.fill()}
       text('LÒ '+ARW[m.d],cx,cy-6,'#fff',12);
-      text('Q:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
+      text('Q:'+(m.n||0),cx,cy+10,'#bae6fd',10);
       drawProgress(px,py,m.p,Math.max(2,5-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
       continue;
     }
     if(m.t==='refiner'){
       text('TINH '+ARW[m.d],cx,cy-6,'#fff',10);
-      text((m.n||0)+'Q/'+(m.c||0)+'T',cx,cy+10,'#ffe4e6',9);
+      text((m.n||0)+'Q/'+(m.c||0)+'T',cx,cy+10,'#bae6fd',9);
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
       continue;
     }
     if(m.t==='asm'){
       text('RÁP '+ARW[m.d],cx,cy-6,'#fff',12);
-      text('Tấm:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
+      text('Tấm:'+(m.n||0),cx,cy+10,'#bae6fd',10);
       drawProgress(px,py,m.p,Math.max(3,8-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
       continue;
     }
     if(m.t==='battery'){
-      text('PIN '+ARW[m.d],cx,cy-6,'#1a0508',10);
-      text((m.n||0)+'T/'+(m.b||0)+'N',cx,cy+10,'#1a0508',9);
+      text('PIN '+ARW[m.d],cx,cy-6,'#fff',10);
+      text((m.n||0)+'T/'+(m.b||0)+'S',cx,cy+10,'#ccfbf1',9);
       drawProgress(px,py,m.p,Math.max(3,7-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
       continue;
     }
     if(m.t==='port'){
-      text('XUẤT',cx,cy-6,'#fff',11);
-      text(ARW[m.d],cx,cy+10,'#fff',15);
+      text('XUẤT',cx,cy-6,'#090d12',11);
+      text(ARW[m.d],cx,cy+10,'#090d12',15);
       drawStatusDot(px,py,hasPwr,m.active);
     }
   }
 
   g.save();
-  g.strokeStyle=lowPower?'rgba(255,30,66,.9)':'rgba(255,138,138,.65)';
+  g.strokeStyle=lowPower?'rgba(244,63,94,.9)':'rgba(56,189,248,.65)';
   g.lineWidth=2;g.setLineDash([4,4]);
   for(const[x1,y1,x2,y2]of powerLinks){
     g.beginPath();g.moveTo(x1*S+24,y1*S+24);g.lineTo(x2*S+24,y2*S+24);g.stroke();
@@ -466,10 +493,10 @@ function draw(){
     if(hx>=0&&hy>=0&&hx<W&&hy<H){
       const ok=canPlace(hx,hy);
       g.save();
-      g.strokeStyle=ok?'#ff8a8a':'#ff1e42';
+      g.strokeStyle=ok?'#38bdf8':'#f43f5e';
       g.lineWidth=3;
       g.strokeRect(hx*S+2,hy*S+2,S-4,S-4);
-      if(ok&&['belt','port','furnace','refiner','asm','battery'].includes(tool)){
+      if(ok&&['belt','splitter','port','furnace','refiner','asm','battery'].includes(tool)){
         const d=tool==='port'?portDir(hx,hy):dir;
         text(ARW[d],hx*S+24,hy*S+24,'rgba(255,255,255,.9)',22);
       }
@@ -477,17 +504,17 @@ function draw(){
     }
   }
 
-  g.strokeStyle='#ff6b6b';g.lineWidth=3;
-  g.strokeRect(6*S+1.5,3*S+1.5,3*S-3,3*S-3);
-  text('CĂN CỨ',7*S+24,4*S+10,'#fff',17);
-  text('Q:'+oreStock+' T:'+coalStock+' N:'+bioStock,7*S+24,4*S+34,'#ffe4e6',11);
+  g.strokeStyle='#38bdf8';g.lineWidth=3;
+  g.strokeRect(8*S+1.5,3*S+1.5,3*S-3,3*S-3);
+  text('CỐT LÕI AIC',9*S+24,4*S+10,'#fff',16);
+  text('Q:'+oreStock+' T:'+coalStock+' S:'+bioStock,9*S+24,4*S+34,'#bae6fd',11);
 
   const dur=2000/speed;
   for(const d of drones){
     const q=Math.min(1,(now-d.s)/dur);
-    const x=d.x+(7*S+24-d.x)*q;
+    const x=d.x+(9*S+24-d.x)*q;
     const y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*34;
-    g.fillStyle='#ffe4e6';g.fillRect(x-12,y-3,24,6);
+    g.fillStyle='#e2e8f0';g.fillRect(x-12,y-3,24,6);
     for(const a of[-12,12]){g.beginPath();g.arc(x+a,y-4,6,0,Math.PI*2);g.fill()}
     item(d.kind||'ore',x,y+9);
   }
@@ -507,8 +534,8 @@ function draw(){
   document.getElementById('st').textContent=done>=GOAL?'Hoàn thành! '+done+' / '+GOAL:'Điểm giao: '+done+' / '+GOAL+(paused?' (Dừng)':'');
   const pwEl=document.getElementById('pw');
   pwEl.textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI!)':'');
-  pwEl.style.color=lowPower?'#ff4d6d':'';
-  document.getElementById('stStock').textContent='Q: '+oreStock+' | T: '+coalStock+' | Nhựa: '+bioStock;
+  pwEl.style.color=lowPower?'#f43f5e':'';
+  document.getElementById('stStock').textContent='Q: '+oreStock+' | T: '+coalStock+' | Sinh khối: '+bioStock;
   document.getElementById('rate').textContent='Tốc độ: '+rate+'/phút';
 }
 
@@ -520,24 +547,24 @@ function place(x,y){
   if(tool==='del'){delete map[k];power();save();beep(260,0.05,'sawtooth',0.03);return}
   if(tool==='upgrade'){
     const m=map[k];
-    if(!m||m.t==='belt'||m.t==='port'||(m.lv||1)>=2){setHint('Chỉ nâng cấp được máy/pin/trụ lên Lv.2.');return}
+    if(!m||m.t==='belt'||m.t==='port'||m.t==='splitter'||(m.lv||1)>=2){setHint('Chỉ nâng cấp được máy/pin/cột điện lên Lv.2.');return}
     m.lv=2;
-    addPopup(x,y,'Lv.2!','#ff8a8a');
+    addPopup(x,y,'Lv.2!','#7dd3fc');
     beep(660,0.09,'triangle',0.05);
     setHint('Đã nâng cấp lên Lv.2.');
     power();save();return;
   }
   if(tool==='miner'&&!oreMap[k]){setHint('Máy khoan chỉ đặt được trên ô Quặng hoặc Than.');return}
-  if(tool==='planter'&&!soilMap[k]){setHint('Máy trồng cây chỉ đặt được trên ô đất trồng (góc phải giữa).');return}
+  if(tool==='planter'&&!soilMap[k]){setHint('Máy trồng cây chỉ đặt được trên ô đất xanh-ngọc.');return}
   if(tool==='port'){
     const pd=portDir(x,y);
-    if(pd===null){setHint('Cổng xuất phải đặt sát viền căn cứ.');return}
+    if(pd===null){setHint('Cổng xuất phải đặt sát viền Cốt lõi.');return}
     map[k]={t:'port',d:pd,n:0,c:0,b:0,p:0,lv:1,active:false};
   }else{
-    map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,lv:1,active:false};
+    map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,sp:0,lv:1,active:false};
   }
   beep(480,0.05,'sine',0.035);
-  setHint(lowPower?'Thiếu điện! Đặt thêm Pin mặt trời hoặc nâng cấp Lv.2.':'');
+  setHint(lowPower?'Thiếu điện! Đặt thêm Pin MT hoặc nâng cấp Lv.2.':'');
   power();save();
 }
 
