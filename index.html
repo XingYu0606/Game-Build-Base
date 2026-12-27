@@ -4,21 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Build Base — AIC Endfield</title>
-<meta name="claude:search" content="Game xây nhà máy tự động trên lưới phong cách AIC Endfield. Người chơi đặt máy khoan, máy bơm nước, máy trồng cây, băng chuyền, bộ chia, lò luyện, bộ tinh luyện, máy lắp ráp, máy đóng gói pin, cột truyền điện và pin mặt trời.">
 <style>
-:root{--bg:#0e1319;--ink:#e6eef7;--card:#17202b;--hi:#38bdf8;--ok:#22d3ee;--err:#f43f5e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+:root{--bg:#0e1319;--ink:#e6eef7;--card:#17202b;--hi:#38bdf8;box-sizing:border-box;color-scheme:dark}
 body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:940px;margin-inline:auto}
-h1{font-size:20px;margin:0 0 4px;color:#7dd3fc;letter-spacing:.3px}
-p{margin:6px 0}
-#hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;margin:6px 0 8px}
+h1{font-size:20px;margin:0 0 6px;color:#7dd3fc}
+#hud{display:flex;flex-wrap:wrap;gap:8px;font-weight:700;margin:6px 0 8px}
 #hud span{background:var(--card);border:1px solid #2b3a4d;padding:4px 10px;border-radius:4px;font-size:13px}
 canvas{width:100%;display:block;touch-action:none;border-radius:4px;background:#0b0f14;border:2px solid #2f4359}
 #bar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}
 button{font:inherit;color:var(--ink);background:var(--card);border:2px solid #2b3a4d;border-radius:4px;padding:7px 10px;cursor:pointer}
 button[aria-pressed=true]{border-color:var(--hi);background:#1b3347}
-button:hover{filter:brightness(1.12)}
 #hint{font-size:13px;color:#7dd3fc;min-height:1.4em}
-.note{font-size:13px;opacity:.9;color:#cbd5e1}
 </style>
 </head>
 <body>
@@ -29,86 +25,30 @@ button:hover{filter:brightness(1.12)}
   <span id="stStock">Q: 0 | T: 0 | Nước: 0 | Sinh khối: 0</span>
   <span id="rate">Tốc độ: 0/phút</span>
 </div>
-<canvas id="c" width="864" height="480" aria-label="Bản đồ nhà máy AIC"></canvas>
+<canvas id="c" width="864" height="480"></canvas>
 <div id="bar"></div>
 <p id="hint"></p>
-<p class="note"><b>Chuỗi AIC:</b> Khoan (Quặng/Than) · Bơm nước (sông bên trái → Nước) · Trồng cây (cần điện + Nước → Sinh khối) · <b>Cổng xuất (0 điện)</b> → Băng chuyền / Bộ chia → Lò/Tinh luyện (Tấm) → <b>Lắp ráp AIC</b> (+1) hoặc <b>Đóng gói pin</b> (+2) → Cốt lõi.</p>
-<p class="note"><b>Mẹo:</b> Dùng <b>Nâng cấp</b> để tăng Lv.2 cho máy. Phím <b>R</b> xoay hướng, <b>Space</b> tạm dừng, kéo chuột vẽ băng chuyền hoặc xoá.</p>
 <script>
-const W=18,H=10,S=48,GOAL=50,SAVE_KEY='game_build_base_aic_v4_water';
+window.addEventListener('error', e => {
+  const h = document.getElementById('hint');
+  if (h) h.textContent = 'Lỗi JS: ' + e.message + ' (dòng ' + e.lineno + ')';
+});
+
+const W=18,H=10,S=48,GOAL=50,SAVE_KEY='game_build_base_aic_v4_water_fix';
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const DIR=[[1,0],[0,1],[-1,0],[0,-1]],ARW=['→','↓','←','↑'];
-
-const NAME={
-  belt:'Băng chuyền',
-  splitter:'Bộ chia',
-  port:'Cổng xuất',
-  miner:'Khoan AIC',
-  pump:'Bơm nước',
-  planter:'Trồng cây',
-  furnace:'Lò luyện',
-  refiner:'Tinh luyện',
-  asm:'Lắp ráp AIC',
-  battery:'Đóng gói pin',
-  pole:'Cột điện',
-  solar:'Pin MT',
-  upgrade:'Nâng cấp',
-  del:'Xoá'
-};
-const COL={
-  miner:'#0284c7',
-  pump:'#0369a1',
-  planter:'#0d9488',
-  furnace:'#334155',
-  refiner:'#1d4ed8',
-  asm:'#0369a1',
-  battery:'#0891b2',
-  pole:'#38bdf8',
-  solar:'#0f766e',
-  depot:'#1e293b',
-  port:'#22d3ee',
-  splitter:'#475569'
-};
-// Cổng xuất (port) yêu cầu không tốn điện
+const NAME={belt:'Băng chuyền',splitter:'Bộ chia',port:'Cổng xuất',miner:'Khoan AIC',pump:'Bơm nước',planter:'Trồng cây',furnace:'Lò luyện',refiner:'Tinh luyện',asm:'Lắp ráp AIC',battery:'Đóng gói pin',pole:'Cột điện',solar:'Pin MT',upgrade:'Nâng cấp',del:'Xoá'};
+const COL={miner:'#0284c7',pump:'#0369a1',planter:'#0d9488',furnace:'#334155',refiner:'#1d4ed8',asm:'#0369a1',battery:'#0891b2',pole:'#38bdf8',solar:'#0f766e',depot:'#1e293b',port:'#22d3ee',splitter:'#475569'};
 const PWR_USE={miner:1,pump:1,planter:1,furnace:2,refiner:3,asm:3,battery:3,port:0};
 const riverMap={'0,3':1,'0,4':1,'0,5':1,'0,6':1};
-const oreMap={
-  '2,1':'ore','3,1':'ore','2,2':'ore','3,2':'ore',
-  '2,7':'ore','3,7':'ore','2,8':'ore','3,8':'ore',
-  '8,0':'ore','9,0':'ore','9,9':'ore',
-  '15,1':'coal','16,1':'coal','16,2':'coal',
-  '15,8':'coal','16,8':'coal','16,7':'coal'
-};
-const soilMap={
-  '14,4':'bio','15,4':'bio','14,5':'bio','15,5':'bio',
-  '3,4':'bio','4,5':'bio'
-};
+const oreMap={'2,1':'ore','3,1':'ore','2,2':'ore','3,2':'ore','2,7':'ore','3,7':'ore','2,8':'ore','3,8':'ore','8,0':'ore','9,0':'ore','9,9':'ore','15,1':'coal','16,1':'coal','16,2':'coal','15,8':'coal','16,8':'coal','16,7':'coal'};
+const soilMap={'14,4':'bio','15,4':'bio','14,5':'bio','15,5':'bio','3,4':'bio','4,5':'bio'};
 
 let map={},tool='belt',dir=0,done=0,oreStock=0,coalStock=0,waterStock=0,bioStock=0,drones=[],popups=[];
-let tick=0,simTicks=0,portCycle=0,last=null,down=false,hover=null,paused=false,speed=1,soundOn=true;
-let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=14,lowPower=false;
-let timer=null,audioCtx=null;
+let tick=0,simTicks=0,portCycle=0,last=null,down=false,hover=null,paused=false,speed=1;
+let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=14,lowPower=false,timer=null;
 
-function beep(freq=520,dur=0.06,type='sine',gain=0.04){
-  if(!soundOn)return;
-  try{
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx)return;
-    if(!audioCtx)audioCtx=new Ctx();
-    if(audioCtx.state==='suspended')audioCtx.resume();
-    const o=audioCtx.createOscillator(),gn=audioCtx.createGain();
-    o.type=type;o.frequency.value=freq;
-    gn.gain.value=gain;
-    o.connect(gn);gn.connect(audioCtx.destination);
-    o.start();o.stop(audioCtx.currentTime+dur);
-  }catch(_){}
-}
-
-function addPopup(x,y,txt,color='#7dd3fc'){
-  popups.push({x:x*S+24,y:y*S+18,txt,color,t:Date.now()});
-}
-
-function isDepot(x,y){return x>=8&&x<=10&&y>=3&&y<=5}
+const isDepot=(x,y)=>x>=8&&x<=10&&y>=3&&y<=5;
 function portDir(x,y){
   if(isDepot(x,y))return null;
   if(y>=3&&y<=5&&x===7)return 2;
@@ -117,39 +57,144 @@ function portDir(x,y){
   if(x>=8&&x<=10&&y===6)return 1;
   return null;
 }
-
 function power(){
-  const src=[[9,4]];
-  const poles=Object.keys(map).filter(k=>map[k].t==='pole').map(k=>k.split(',').map(Number));
-  const used=new Set();
-  powered=new Set();
-  powerLinks=[];
+  const src=[[9,4]],poles=Object.keys(map).filter(k=>map[k].t==='pole').map(k=>k.split(',').map(Number));
+  const used=new Set(); powered=new Set(); powerLinks=[];
   for(let i=0;i<src.length;i++){
     const[x,y]=src[i];
-    for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){
-      const nx=x+a,ny=y+b;
-      if(nx>=0&&ny>=0&&nx<W&&ny<H)powered.add(nx+','+ny);
-    }
+    for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const nx=x+a,ny=y+b;if(nx>=0&&ny>=0&&nx<W&&ny<H)powered.add(nx+','+ny)}
     for(const p of poles){
       const pk=p.join(',');
-      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=4){
-        used.add(pk);
-        powerLinks.push([x,y,p[0],p[1]]);
-        src.push(p);
-      }
+      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=4){used.add(pk);powerLinks.push([x,y,p[0],p[1]]);src.push(p)}
     }
   }
-  powerCap=14;
-  powerUsed=0;
+  powerCap=14;powerUsed=0;
   for(const k in map){
-    const m=map[k];
-    if(!powered.has(k))continue;
+    const m=map[k]; if(!powered.has(k))continue;
     if(m.t==='solar')powerCap+=8*(m.lv||1);
     if(PWR_USE[m.t])powerUsed+=PWR_USE[m.t];
   }
   lowPower=powerUsed>powerCap;
 }
-
-function reset(clearSave=false){
-  map={};
-  for(let x=8;x<=10;x
+function reset(clear=false){
+  map={}; for(let x=8;x<=10;x++)for(let y=3;y<=5;y++)map[x+','+y]={t:'depot'};
+  done=oreStock=coalStock=waterStock=bioStock=tick=simTicks=0;drones=[];popups=[];paused=false;
+  if(clear)localStorage.removeItem(SAVE_KEY);
+  power();updateControls();save();
+}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify({map,done,oreStock,coalStock,waterStock,bioStock,simTicks}))}catch(_){}}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(!d||!d.map)return false;
+    ({map,done=0,oreStock=0,coalStock=0,waterStock=0,bioStock=0,simTicks=0}=d);
+    for(let x=8;x<=10;x++)for(let y=3;y<=5;y++)map[x+','+y]={t:'depot'};
+    power();return true;
+  }catch(_){return false}
+}
+function give(to,item){
+  if(!to)return false;
+  if(to.t==='belt'||to.t==='splitter'){if(to.item)return false;to.item=item;to.moved=tick;return true}
+  if(to.t==='depot'){if(item==='part')done+=1;if(item==='cell')done+=2;return true}
+  if(to.t==='furnace'&&item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
+  if(to.t==='refiner'){if(item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}if(item==='coal'&&(to.c||0)<4){to.c=(to.c||0)+1;return true}}
+  if(to.t==='asm'&&item==='plate'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
+  if(to.t==='battery'){if(item==='plate'&&(to.n||0)<5){to.n=(to.n||0)+1;return true}if(item==='bio'&&(to.b||0)<5){to.b=(to.b||0)+1;return true}}
+  return false;
+}
+function takeStock(){
+  const order=['ore','coal','bio'];
+  for(let i=0;i<3;i++){
+    const k=order[(portCycle+i)%3];
+    if(k==='ore'&&oreStock>0){oreStock--;portCycle=(portCycle+1)%3;return'ore'}
+    if(k==='coal'&&coalStock>0){coalStock--;portCycle=(portCycle+1)%3;return'coal'}
+    if(k==='bio'&&bioStock>0){bioStock--;portCycle=(portCycle+1)%3;return'bio'}
+  }
+  return null;
+}
+function step(){
+  if(paused||done>=GOAL)return;
+  tick++;simTicks++;const now=Date.now(),canRun=!lowPower;
+  for(const k in map){
+    const m=map[k],[x,y]=k.split(',').map(Number),lv=m.lv||1,d=m.d||0,to=map[(x+DIR[d][0])+','+(y+DIR[d][1])];
+    if(m.t==='belt'){if(m.item&&m.moved!==tick&&give(to,m.item))m.item=null;continue}
+    if(m.t==='splitter'){
+      if(m.item&&m.moved!==tick){
+        const dirs=[d,(d+1)%4,(d+3)%4],st=m.sp||0;
+        for(let i=0;i<3;i++){const nd=dirs[(st+i)%3];if(give(map[(x+DIR[nd][0])+','+(y+DIR[nd][1])],m.item)){m.item=null;m.sp=(st+i+1)%3;break}}
+      }continue;
+    }
+    if(m.t==='port'){if(!m.out)m.out=takeStock();if(m.out&&give(to,m.out))m.out=null;continue}
+    if(!powered.has(k)||!canRun)continue;
+    if(m.t==='miner'&&oreMap[k]&&++m.p>=Math.max(2,6-(lv-1)*2)){drones.push({x:x*S+24,y:y*S+24,kind:oreMap[k],s:now});m.p=0}
+    else if(m.t==='pump'&&riverMap[k]&&++m.p>=Math.max(2,5-(lv-1)*2)){drones.push({x:x*S+24,y:y*S+24,kind:'water',s:now});m.p=0}
+    else if(m.t==='planter'&&soilMap[k]&&waterStock>0&&++m.p>=Math.max(2,6-(lv-1)*2)){waterStock--;drones.push({x:x*S+24,y:y*S+24,kind:'bio',s:now});m.p=0}
+    else if(m.out&&give(to,m.out))m.out=null;
+    else if(m.t==='furnace'&&(m.n||0)>=1&&++m.p>=Math.max(2,5-(lv-1)*2)){m.out='plate';m.n--;m.p=0}
+    else if(m.t==='refiner'&&(m.n||0)>=2&&(m.c||0)>=1&&++m.p>=Math.max(2,6-(lv-1)*2)){m.out='plate';m.n-=2;m.c--;m.p=0}
+    else if(m.t==='asm'&&(m.n||0)>=2&&++m.p>=Math.max(3,8-(lv-1)*2)){m.out='part';m.n-=2;m.p=0}
+    else if(m.t==='battery'&&(m.n||0)>=1&&(m.b||0)>=1&&++m.p>=Math.max(3,7-(lv-1)*2)){m.out='cell';m.n--;m.b--;m.p=0}
+  }
+  const dur=2000/speed;
+  drones=drones.filter(d=>{if(now-d.s<dur)return true;if(d.kind==='coal')coalStock++;else if(d.kind==='water')waterStock++;else if(d.kind==='bio')bioStock++;else oreStock++;return false});
+  if(tick%20===0)save();
+}
+function text(s,x,y,c,z){g.fillStyle=c;g.font='bold '+z+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
+function draw(){
+  const now=Date.now();g.clearRect(0,0,cv.width,cv.height);
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+    const k=x+','+y,px=x*S,py=y*S,cx=px+24,cy=py+24,m=map[k];
+    g.fillStyle=powered.has(k)?'#172433':'#101720';g.fillRect(px,py,S-1,S-1);
+    if(riverMap[k]){g.fillStyle='#0c3b5e';g.fillRect(px+1,py+1,S-2,S-2);text('NƯỚC',cx,cy+14,'#bae6fd',9)}
+    if(oreMap[k]){g.fillStyle=oreMap[k]==='coal'?'#334155':'#0284c7';g.fillRect(px+10,py+10,28,28)}
+    if(soilMap[k]){g.strokeStyle='#2dd4bf';g.strokeRect(px+5,py+5,S-10,S-10)}
+    if(!m||m.t==='depot')continue;
+    g.fillStyle=COL[m.t]||'#334155';g.fillRect(px+3,py+3,S-6,S-6);
+    if(m.t==='belt'||m.t==='splitter')text(ARW[m.d||0],cx,cy,'#fff',16);
+    else if(m.t==='port')text('XUẤT '+ARW[m.d||0],cx,cy,'#090d12',10);
+    else if(m.t==='planter')text(waterStock>0?'CÂY':'THIẾU N',cx,cy,'#fff',9);
+    else text(NAME[m.t].slice(0,5),cx,cy,'#fff',9);
+    if(m.item)text('•',cx,cy-14,'#fef08a',14);
+  }
+  g.strokeStyle='#38bdf8';g.lineWidth=3;g.strokeRect(8*S+1.5,3*S+1.5,3*S-3,3*S-3);
+  text('CỐT LÕI AIC',9*S+24,4*S+8,'#fff',16);
+  text('Q:'+oreStock+' T:'+coalStock+' N:'+waterStock+' S:'+bioStock,9*S+24,4*S+32,'#bae6fd',10);
+  const dur=2000/speed;
+  for(const d of drones){const q=Math.min(1,(now-d.s)/dur);g.fillStyle='#38bdf8';g.fillRect(d.x+(9*S+24-d.x)*q-6,d.y+(4*S+24-d.y)*q-6,12,12)}
+  if(hover&&hover[0]>=0&&hover[1]>=0&&hover[0]<W&&hover[1]<H){g.strokeStyle='#38bdf8';g.lineWidth=2;g.strokeRect(hover[0]*S+2,hover[1]*S+2,S-4,S-4)}
+  document.getElementById('st').textContent='Điểm giao: '+done+' / '+GOAL+(paused?' (Dừng)':'');
+  document.getElementById('pw').textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI!)':'');
+  document.getElementById('stStock').textContent='Q: '+oreStock+' | T: '+coalStock+' | Nước: '+waterStock+' | Sinh khối: '+bioStock;
+}
+function place(x,y){
+  if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return;
+  const k=x+','+y;
+  if(tool==='del'){delete map[k];power();save();return}
+  if(tool==='upgrade'){if(map[k]&&!['belt','port','splitter'].includes(map[k].t))map[k].lv=2;power();save();return}
+  if(tool==='miner'&&!oreMap[k])return;
+  if(tool==='pump'&&!riverMap[k])return;
+  if(tool==='planter'&&!soilMap[k])return;
+  if(tool==='port'){const pd=portDir(x,y);if(pd===null)return;map[k]={t:'port',d:pd,p:0,lv:1}}
+  else map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,sp:0,lv:1};
+  power();save();
+}
+const cell=e=>{const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]};
+cv.onpointerdown=e=>{down=true;last=cell(e);hover=last;place(...last)};
+cv.onpointerup=cv.onpointercancel=()=>down=false;
+cv.onpointermove=e=>{hover=cell(e);if(down&&(tool==='belt'||tool==='del')){place(...hover)}};
+const bar=document.getElementById('bar');
+function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;bar.append(b);return b}
+const tools=Object.keys(NAME).map(t=>[t,btn(NAME[t],()=>{tool=t;label()})]);
+const rot=btn('',()=>{dir=(dir+1)%4;label()});
+const pauseBtn=btn('',()=>{paused=!paused;updateControls()});
+const speedBtn=btn('',()=>{speed=speed===1?2:1;restartTimer();updateControls()});
+btn('Làm lại',()=>reset(true));
+function updateControls(){pauseBtn.textContent=paused?'Tiếp tục':'Tạm dừng';speedBtn.textContent='Tốc độ '+speed+'x'}
+function label(){tools.forEach(([t,b])=>b.setAttribute('aria-pressed',t===tool));rot.textContent='Xoay '+ARW[dir]}
+function restartTimer(){clearInterval(timer);timer=setInterval(step,300/speed)}
+if(!load())reset(false);
+updateControls();label();restartTimer();
+(function loop(){draw();requestAnimationFrame(loop)})();
+</script>
+</body>
+</html>
