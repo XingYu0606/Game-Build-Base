@@ -4,130 +4,459 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Build Base</title>
-<meta name="claude:search" content="Game xây nhà máy tự động trên lưới. Người chơi đặt máy khoan, băng chuyền, lò nung, máy lắp ráp và trụ điện để giao linh kiện về kho.">
+<meta name="claude:search" content="Game xây nhà máy tự động trên lưới. Người chơi đặt máy khoan, băng chuyền, lò nung, máy lắp ráp, trụ điện và pin mặt trời để giao linh kiện về kho.">
 <style>
-:root{--bg:#dfe4e1;--ink:#1d2a2c;--card:#f7f9f7;--hi:#f2c230;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
+:root{--bg:#dfe4e1;--ink:#1d2a2c;--card:#f7f9f7;--hi:#f2c230;--ok:#2f8f6b;--err:#c4483b;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b2426;--ink:#e4ecea;--card:#27363a;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#1b2426;--ink:#e4ecea;--card:#27363a;color-scheme:dark}
 body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:760px;margin-inline:auto}
 h1{font-size:20px;margin:0 0 4px}
 p{margin:6px 0}
+#hud{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-weight:700;margin:4px 0 8px}
+#hud span{background:var(--card);padding:4px 10px;border-radius:4px;font-size:13px}
 #bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 button{font:inherit;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:4px;padding:7px 10px;cursor:pointer}
 button[aria-pressed=true]{border-color:var(--hi)}
-canvas{width:100%;display:block;touch-action:none;border-radius:4px}
-#st{font-weight:700}
+button:hover{filter:brightness(0.97)}
+canvas{width:100%;display:block;touch-action:none;border-radius:4px;background:#2f3e41}
+#hint{font-size:13px;opacity:.92;min-height:1.4em}
+.note{font-size:13px;opacity:.88}
 </style>
 </head>
 <body>
 <h1>Game Build Base</h1>
-<p id="st"></p>
+<div id="hud">
+  <span id="st">Linh kiện: 0 / 20</span>
+  <span id="pw">Điện: 0 / 10</span>
+  <span id="stStock">Quặng kho: 0</span>
+  <span id="rate">Tốc độ: 0/phút</span>
+</div>
 <div id="bar"></div>
 <canvas id="c" width="672" height="432" aria-label="Bản đồ nhà máy"></canvas>
-<p>Mục tiêu: giao 20 linh kiện về kho. Chuỗi: máy khoan (đặt trên quặng) → drone chở quặng về căn cứ → cổng xuất → băng chuyền → lò nung → máy lắp ráp (2 tấm làm 1 linh kiện) → băng chuyền về căn cứ. Cổng xuất phải đặt sát căn cứ.</p>
-<p>Kéo để đặt băng chuyền. Bấm “Xoay” hoặc phím R để đổi hướng ra của máy. Máy cần nằm trong vùng điện (ô tô sáng) của kho hoặc trụ điện.</p>
+<p id="hint"></p>
+<p class="note"><b>Chuỗi sản xuất:</b> Máy khoan (trên ô quặng) → Drone chở về Căn cứ → Cổng xuất (sát viền Căn cứ) → Băng chuyền → Lò nung → Máy lắp ráp (2 tấm = 1 linh kiện) → Băng chuyền về Căn cứ.</p>
+<p class="note"><b>Điện năng:</b> Căn cứ cấp 10 điện. Đặt <b>Pin mặt trời</b> (+6 điện) trong vùng sáng hoặc nối bằng <b>Trụ điện</b>. Phím <b>R</b> xoay hướng, <b>Space</b> tạm dừng, kéo chuột để vẽ băng chuyền hoặc xoá.</p>
 <script>
-const W=14,H=9,S=48,cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=14,H=9,S=48,GOAL=20,SAVE_KEY='game_build_base_v2';
+const cv=document.getElementById('c'),g=cv.getContext('2d');
 const DIR=[[1,0],[0,1],[-1,0],[0,-1]],ARW=['→','↓','←','↑'];
-let stock=0,drones=[];
-const NAME={belt:'Băng chuyền',port:'Cổng xuất',miner:'Máy khoan',furnace:'Lò nung',asm:'Lắp ráp',pole:'Trụ điện',del:'Xoá'};
-const COL={miner:'#d9822b',furnace:'#c4483b',asm:'#3f7fb5',pole:'#f2c230',depot:'#2f8f6b',port:'#4fb3a0'};
-const ores=['1,1','1,2','2,1','1,6','1,7','2,7','7,0','8,0'];
-let map,tool='belt',dir=0,done=0,tick=0,last=null,down=false,powered=new Set();
-function reset(){map={};for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};done=0;stock=0;drones=[];power()}
+
+const NAME={
+  belt:'Băng chuyền',
+  port:'Cổng xuất',
+  miner:'Máy khoan',
+  furnace:'Lò nung',
+  asm:'Lắp ráp',
+  pole:'Trụ điện',
+  solar:'Pin mặt trời',
+  del:'Xoá'
+};
+const COL={
+  miner:'#d9822b',
+  furnace:'#c4483b',
+  asm:'#3f7fb5',
+  pole:'#f2c230',
+  solar:'#2b6cb0',
+  depot:'#2f8f6b',
+  port:'#4fb3a0'
+};
+const PWR_USE={miner:1,furnace:2,asm:3,port:1};
+const ores=['1,1','1,2','2,1','1,6','1,7','2,7','7,0','8,0','12,1','12,2'];
+
+let map={},tool='belt',dir=0,done=0,stock=0,drones=[],tick=0,simTicks=0;
+let last=null,down=false,hover=null,paused=false,speed=1;
+let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=10,lowPower=false;
+let timer=null,animT=0;
+
+function isDepot(x,y){return x>=6&&x<=8&&y>=3&&y<=5}
+function portDir(x,y){
+  if(isDepot(x,y))return null;
+  if(y>=3&&y<=5&&x===5)return 2;
+  if(y>=3&&y<=5&&x===9)return 0;
+  if(x>=6&&x<=8&&y===2)return 3;
+  if(x>=6&&x<=8&&y===6)return 1;
+  return null;
+}
+
 function power(){
-  const src=[[7,4]],poles=Object.keys(map).filter(k=>map[k].t=='pole').map(k=>k.split(',').map(Number)),used=new Set();
+  const src=[[7,4]];
+  const poles=Object.keys(map).filter(k=>map[k].t==='pole').map(k=>k.split(',').map(Number));
+  const used=new Set();
   powered=new Set();
+  powerLinks=[];
   for(let i=0;i<src.length;i++){
     const[x,y]=src[i];
-    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)powered.add((x+a)+','+(y+b));
-    for(const p of poles)if(!used.has(''+p)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=3){used.add(''+p);src.push(p)}
-  }
-}
-function give(to,item){
-  if(!to)return false;
-  if(to.t=='belt'){if(to.item)return false;to.item=item;to.moved=tick;return true}
-  if(to.t=='depot'){if(item=='part')done++;return true}
-  const need={furnace:'ore',asm:'plate'}[to.t];
-  if(need==item&&to.n<4){to.n++;return true}
-  return false;
-}
-function step(){
-  tick++;
-  for(const k in map){
-    const m=map[k],[x,y]=k.split(',').map(Number),to=map[(x+DIR[m.d||0][0])+','+(y+DIR[m.d||0][1])];
-    if(m.t=='belt'){if(m.item&&m.moved!=tick&&give(to,m.item))m.item=null;continue}
-    if(!powered.has(k))continue;
-    if(m.t=='miner'){if(ores.includes(k)&&++m.p>=6){drones.push({x:x*S+24,y:y*S+24,s:Date.now()});m.p=0}continue}
-    if(m.t=='port'&&!m.out&&stock>0){stock--;m.out='ore'}
-    if(m.out){if(give(to,m.out))m.out=null;continue}
-    if(m.t=='furnace'&&m.n>=1&&++m.p>=5){m.out='plate';m.n--;m.p=0}
-    if(m.t=='asm'&&m.n>=2&&++m.p>=8){m.out='part';m.n-=2;m.p=0}
-  }
-  drones=drones.filter(d=>Date.now()-d.s<2000||(stock++,false));
-}
-function text(s,x,y,c,z){g.fillStyle=c;g.font='bold '+z+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y)}
-function item(t,x,y){
-  g.fillStyle={ore:'#8a5a3b',plate:'#dfe7ea',part:'#f2c230'}[t];
-  g.beginPath();g.arc(x,y,9,0,7);g.fill();g.strokeStyle='#111';g.stroke();
-}
-function draw(){
-  for(let x=0;x<W;x++)for(let y=0;y<H;y++){
-    const k=x+','+y,px=x*S,py=y*S,m=map[k],cx=px+24,cy=py+24;
-    g.fillStyle=powered.has(k)?'#506a68':'#394a4d';g.fillRect(px,py,S-1,S-1);
-    if(ores.includes(k)){g.fillStyle='#b9764a';for(const[a,b]of[[8,10],[30,14],[18,32]])g.fillRect(px+a,py+b,10,8)}
-    if(!m)continue;
-    if(m.t=='belt'){g.fillStyle='#22292b';g.fillRect(px+4,py+4,39,39);text(ARW[m.d],cx,cy,'#93a5a8',24);if(m.item)item(m.item,cx,cy);continue}
-    g.fillStyle=COL[m.t];g.fillRect(px+3,py+3,41,41);
-    text({miner:'KHOAN',furnace:'LÒ',asm:'RÁP',pole:'⚡',depot:'',port:'XUẤT'}[m.t],cx,cy-6,'#111',m.t=='pole'?20:11);
-    if(m.t!='pole'&&m.t!='depot'){
-      text(m.t=='miner'?'':ARW[m.d]+(m.t=='port'?'':' '+m.n),cx,cy+11,'#111',14);
-      if(!powered.has(k))text('!',px+39,py+10,'#fff',18);
+    for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+      const nx=x+a,ny=y+b;
+      if(nx>=0&&ny>=0&&nx<W&&ny<H)powered.add(nx+','+ny);
+    }
+    for(const p of poles){
+      const pk=p.join(',');
+      if(!used.has(pk)&&Math.max(Math.abs(p[0]-x),Math.abs(p[1]-y))<=3){
+        used.add(pk);
+        powerLinks.push([x,y,p[0],p[1]]);
+        src.push(p);
+      }
     }
   }
-  text('CĂN CỨ',7*S+24,4*S+12,'#fff',17);text('Quặng: '+stock,7*S+24,4*S+36,'#fff',15);
+  powerCap=10;
+  powerUsed=0;
+  for(const k in map){
+    const m=map[k];
+    if(!powered.has(k))continue;
+    if(m.t==='solar')powerCap+=6;
+    if(PWR_USE[m.t])powerUsed+=PWR_USE[m.t];
+  }
+  lowPower=powerUsed>powerCap;
+}
+
+function reset(clearSave=false){
+  map={};
+  for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+  done=0;stock=0;drones=[];tick=0;simTicks=0;paused=false;
+  if(clearSave)localStorage.removeItem(SAVE_KEY);
+  power();updateControls();save();
+}
+
+function save(){
+  try{
+    localStorage.setItem(SAVE_KEY,JSON.stringify({map,done,stock,simTicks}));
+  }catch(_){}
+}
+
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw)return false;
+    const data=JSON.parse(raw);
+    if(!data||!data.map)return false;
+    map=data.map;done=data.done||0;stock=data.stock||0;simTicks=data.simTicks||0;drones=[];
+    for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
+    power();
+    return true;
+  }catch(_){return false}
+}
+
+function give(to,item){
+  if(!to)return false;
+  if(to.t==='belt'){if(to.item)return false;to.item=item;to.moved=tick;return true}
+  if(to.t==='depot'){if(item==='part')done++;return true}
+  const need={furnace:'ore',asm:'plate'}[to.t];
+  if(need===item&&to.n<4){to.n++;return true}
+  return false;
+}
+
+function step(){
+  if(paused||done>=GOAL)return;
+  tick++;
+  simTicks++;
+  const now=Date.now();
+  const canRunPower=!lowPower;
+
+  for(const k in map){
+    const m=map[k],[x,y]=k.split(',').map(Number);
+    const to=map[(x+DIR[m.d||0][0])+','+(y+DIR[m.d||0][1])];
+    if(m.t==='belt'){
+      if(m.item&&m.moved!==tick&&give(to,m.item))m.item=null;
+      continue;
+    }
+    if(!powered.has(k)||!canRunPower){m.active=false;continue}
+    if(m.t==='miner'){
+      if(ores.includes(k)){
+        m.active=true;
+        if(++m.p>=6){drones.push({x:x*S+24,y:y*S+24,s:now});m.p=0}
+      }else m.active=false;
+      continue;
+    }
+    if(m.t==='port'){
+      if(!m.out&&stock>0){stock--;m.out='ore'}
+      m.active=Boolean(m.out||stock>0);
+    }
+    if(m.out){
+      if(give(to,m.out))m.out=null;
+      continue;
+    }
+    if(m.t==='furnace'){
+      if(m.n>=1){m.active=true;if(++m.p>=5){m.out='plate';m.n--;m.p=0}}
+      else{m.active=false;m.p=0}
+    }
+    if(m.t==='asm'){
+      if(m.n>=2){m.active=true;if(++m.p>=8){m.out='part';m.n-=2;m.p=0}}
+      else{m.active=false;m.p=0}
+    }
+  }
+
+  const dur=2000/speed;
+  const kept=[];
   for(const d of drones){
-    const q=Math.min(1,(Date.now()-d.s)/2000),x=d.x+(7*S+24-d.x)*q,y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*30;
-    g.fillStyle='#eef';g.fillRect(x-12,y-3,24,6);for(const a of[-12,12]){g.beginPath();g.arc(x+a,y-4,6,0,7);g.fill()}
+    if(now-d.s<dur)kept.push(d);
+    else stock++;
+  }
+  drones=kept;
+  if(tick%20===0)save();
+}
+
+function restartTimer(){
+  if(timer)clearInterval(timer);
+  timer=setInterval(step,300/speed);
+}
+
+function text(s,x,y,c,z){
+  g.fillStyle=c;
+  g.font='bold '+z+'px system-ui';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  g.fillText(s,x,y);
+}
+
+function item(t,x,y){
+  const fill={ore:'#8a5a3b',plate:'#dfe7ea',part:'#f2c230'}[t];
+  g.fillStyle=fill;
+  g.beginPath();g.arc(x,y,9,0,Math.PI*2);g.fill();
+  g.strokeStyle='#111';g.lineWidth=1.5;g.stroke();
+  if(t==='part'){
+    g.fillStyle='#111';g.fillRect(x-3,y-3,6,6);
+  }
+}
+
+function drawBelt(px,py,d,it){
+  const cx=px+24,cy=py+24;
+  g.fillStyle='#20282a';
+  g.fillRect(px+3,py+3,S-6,S-6);
+  g.save();
+  g.translate(cx,cy);
+  g.rotate(d*Math.PI/2);
+  g.strokeStyle='#485a5e';
+  g.lineWidth=3;
+  const off=(animT*28)%14;
+  for(let x=-21+off;x<20;x+=14){
+    g.beginPath();
+    g.moveTo(x-4,-11);
+    g.lineTo(x+4,0);
+    g.lineTo(x-4,11);
+    g.stroke();
+  }
+  g.restore();
+  if(it)item(it,cx,cy);
+}
+
+function drawProgress(px,py,val,max){
+  if(!val)return;
+  const w=S-12,r=Math.min(1,val/max);
+  g.fillStyle='rgba(0,0,0,.45)';
+  g.fillRect(px+6,py+S-10,w,5);
+  g.fillStyle='#f2c230';
+  g.fillRect(px+6,py+S-10,w*r,5);
+}
+
+function drawStatusDot(px,py,ok,active){
+  g.fillStyle=!ok?'#ff5252':active?'#4ade80':'#facc15';
+  g.beginPath();g.arc(px+S-9,py+9,4,0,Math.PI*2);g.fill();
+  g.strokeStyle='#111';g.lineWidth=1;g.stroke();
+}
+
+function canPlace(x,y){
+  if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return false;
+  const k=x+','+y;
+  if(tool==='del')return Boolean(map[k]);
+  if(tool==='miner')return ores.includes(k);
+  if(tool==='port')return portDir(x,y)!==null;
+  return true;
+}
+
+function draw(){
+  animT+=paused?0:0.016*speed;
+  const now=Date.now();
+  g.clearRect(0,0,cv.width,cv.height);
+
+  for(let x=0;x<W;x++)for(let y=0;y<H;y++){
+    const k=x+','+y,px=x*S,py=y*S,m=map[k],cx=px+24,cy=py+24;
+    g.fillStyle=powered.has(k)?'#4e6b68':'#344447';
+    g.fillRect(px,py,S-1,S-1);
+
+    if(ores.includes(k)){
+      g.fillStyle='#9b623c';
+      for(const[a,b]of[[8,10],[30,14],[18,32]])g.fillRect(px+a,py+b,11,9);
+      g.fillStyle='#c98a5b';
+      g.fillRect(px+10,py+12,4,4);g.fillRect(px+32,py+16,4,4);
+    }
+    if(!m)continue;
+    if(m.t==='belt'){drawBelt(px,py,m.d,m.item);continue}
+
+    if(m.t==='depot'){
+      g.fillStyle=COL.depot;
+      g.fillRect(px,py,S,S);
+      continue;
+    }
+
+    g.fillStyle=COL[m.t];
+    g.fillRect(px+3,py+3,S-6,S-6);
+    g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=1.5;
+    g.strokeRect(px+3,py+3,S-6,S-6);
+
+    const hasPwr=powered.has(k)&&!lowPower;
+    if(m.t==='solar'){
+      g.fillStyle='#1d4e89';g.fillRect(px+8,py+10,S-16,S-20);
+      g.strokeStyle='#93c5fd';g.lineWidth=1;
+      g.beginPath();g.moveTo(px+24,py+10);g.lineTo(px+24,py+38);g.moveTo(px+8,py+24);g.lineTo(px+40,py+24);g.stroke();
+      text('+6⚡',cx,cy+14,'#fff',10);
+      drawStatusDot(px,py,powered.has(k),true);
+      continue;
+    }
+    if(m.t==='pole'){
+      text('⚡',cx,cy-1,'#111',22);
+      continue;
+    }
+    if(m.t==='miner'){
+      g.save();g.translate(cx,cy-3);
+      if(hasPwr&&ores.includes(k))g.rotate(animT*5);
+      g.strokeStyle='#111';g.lineWidth=3;
+      g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.moveTo(0,-9);g.lineTo(0,9);g.stroke();
+      g.restore();
+      drawProgress(px,py,m.p,6);
+      drawStatusDot(px,py,hasPwr,m.active);
+      continue;
+    }
+    if(m.t==='furnace'){
+      if(m.active&&hasPwr){
+        g.fillStyle='rgba(255,210,80,.65)';
+        g.beginPath();g.arc(cx,cy-4,10,0,Math.PI*2);g.fill();
+      }
+      text('LÒ '+ARW[m.d],cx,cy-6,'#111',12);
+      text('Quặng:'+m.n,cx,cy+10,'#111',10);
+      drawProgress(px,py,m.p,5);
+      drawStatusDot(px,py,hasPwr,m.active);
+      continue;
+    }
+    if(m.t==='asm'){
+      text('RÁP '+ARW[m.d],cx,cy-6,'#111',12);
+      text('Tấm:'+m.n,cx,cy+10,'#111',10);
+      drawProgress(px,py,m.p,8);
+      drawStatusDot(px,py,hasPwr,m.active);
+      continue;
+    }
+    if(m.t==='port'){
+      text('XUẤT',cx,cy-6,'#111',11);
+      text(ARW[m.d],cx,cy+10,'#111',15);
+      drawStatusDot(px,py,hasPwr,m.active);
+    }
+  }
+
+  g.save();
+  g.strokeStyle=lowPower?'rgba(255,82,82,.65)':'rgba(242,194,48,.5)';
+  g.lineWidth=2;g.setLineDash([4,4]);
+  for(const[x1,y1,x2,y2]of powerLinks){
+    g.beginPath();g.moveTo(x1*S+24,y1*S+24);g.lineTo(x2*S+24,y2*S+24);g.stroke();
+  }
+  g.restore();
+
+  if(hover){
+    const[hx,hy]=hover;
+    if(hx>=0&&hy>=0&&hx<W&&hy<H){
+      const ok=canPlace(hx,hy);
+      g.save();
+      g.strokeStyle=ok?'#f2c230':'#ef4444';
+      g.lineWidth=3;
+      g.strokeRect(hx*S+2,hy*S+2,S-4,S-4);
+      if(ok&&['belt','port','furnace','asm'].includes(tool)){
+        const d=tool==='port'?portDir(hx,hy):dir;
+        text(ARW[d],hx*S+24,hy*S+24,'rgba(255,255,255,.85)',22);
+      }
+      g.restore();
+    }
+  }
+
+  g.strokeStyle='#1b3a2e';g.lineWidth=3;
+  g.strokeRect(6*S+1.5,3*S+1.5,3*S-3,3*S-3);
+  text('CĂN CỨ',7*S+24,4*S+10,'#fff',17);
+  text('Quặng: '+stock,7*S+24,4*S+34,'#fff',14);
+
+  const dur=2000/speed;
+  for(const d of drones){
+    const q=Math.min(1,(now-d.s)/dur);
+    const x=d.x+(7*S+24-d.x)*q;
+    const y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*34;
+    g.fillStyle='#eef';g.fillRect(x-12,y-3,24,6);
+    for(const a of[-12,12]){g.beginPath();g.arc(x+a,y-4,6,0,Math.PI*2);g.fill()}
     item('ore',x,y+9);
   }
-  document.getElementById('st').textContent=done>=20?'Hoàn thành! Trạm đã giao đủ 20 linh kiện.':'Linh kiện đã giao: '+done+' / 20';
+
+  const mins=Math.max(1/60,(simTicks*0.3)/60);
+  const rate=Math.round(done/mins);
+  document.getElementById('st').textContent=done>=GOAL?'Hoàn thành! '+done+' / '+GOAL:'Linh kiện: '+done+' / '+GOAL+(paused?' (Dừng)':'');
+  const pwEl=document.getElementById('pw');
+  pwEl.textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI!)':'');
+  pwEl.style.color=lowPower?'#c4483b':'';
+  document.getElementById('stStock').textContent='Quặng kho: '+stock;
+  document.getElementById('rate').textContent='Tốc độ: '+rate+'/phút';
 }
+
+function setHint(msg){document.getElementById('hint').textContent=msg}
+
 function place(x,y){
-  const k=x+','+y,o=map[k];
-  if(x<0||y<0||x>=W||y>=H||(o&&o.t=='depot'))return;
-  if(tool=='del')delete map[k];
-  else if(tool=='miner'&&!ores.includes(k))return;
-  else if(tool=='port'){
-    const a=x-7,b=y-4;if(Math.max(Math.abs(a),Math.abs(b))!=2)return;
-    map[k]={t:'port',d:a==2?0:b==2?1:a==-2?2:3,n:0,p:0};
+  if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return;
+  const k=x+','+y;
+  if(tool==='del'){delete map[k];power();save();return}
+  if(tool==='miner'&&!ores.includes(k)){setHint('Máy khoan chỉ đặt được trên ô quặng.');return}
+  if(tool==='port'){
+    const pd=portDir(x,y);
+    if(pd===null){setHint('Cổng xuất phải đặt sát viền căn cứ (cách 1 ô).');return}
+    map[k]={t:'port',d:pd,n:0,p:0,active:false};
+  }else{
+    map[k]={t:tool,d:dir,n:0,p:0,active:false};
   }
-  else map[k]={t:tool,d:dir,n:0,p:0};
-  power();draw();
+  setHint(lowPower?'Thiếu điện! Đặt thêm Pin mặt trời trong vùng sáng hoặc bớt máy.':'');
+  power();save();
 }
+
 function cell(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]}
-cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);last=cell(e);place(...last)};
+
+cv.onpointerdown=e=>{
+  down=true;cv.setPointerCapture(e.pointerId);
+  last=cell(e);hover=last;place(...last);
+};
 cv.onpointerup=cv.onpointercancel=()=>down=false;
+cv.onpointerleave=()=>{hover=null};
 cv.onpointermove=e=>{
-  if(!down||(tool!='belt'&&tool!='del'))return;
-  const c=cell(e);
-  while(c[0]!=last[0]||c[1]!=last[1]){
-    const i=c[0]!=last[0]?0:1,n=[...last];n[i]+=Math.sign(c[i]-last[i]);
-    const d=i==0?(n[0]>last[0]?0:2):(n[1]>last[1]?1:3),p=map[last+''];
-    if(tool=='belt'){dir=d;if(p&&p.t=='belt')p.d=d}
+  const c=cell(e);hover=c;
+  if(!down||(tool!=='belt'&&tool!=='del'))return;
+  while(c[0]!==last[0]||c[1]!==last[1]){
+    const i=c[0]!==last[0]?0:1,n=[...last];n[i]+=Math.sign(c[i]-last[i]);
+    const d=i===0?(n[0]>last[0]?0:2):(n[1]>last[1]?1:3),p=map[last+''];
+    if(tool==='belt'){dir=d;if(p&&p.t==='belt')p.d=d}
     last=n;
-    if(!(tool=='belt'&&map[n+'']&&map[n+''].t!='belt'))place(...n);
+    if(!(tool==='belt'&&map[n+'']&&map[n+''].t!=='belt'))place(...n);
   }
   label();
 };
+
 const bar=document.getElementById('bar');
 function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;bar.append(b);return b}
-const tools=Object.keys(NAME).map(t=>[t,btn(NAME[t],()=>{tool=t;label()})]);
+const tools=Object.keys(NAME).map(t=>[t,btn(NAME[t],()=>{tool=t;setHint('');label()})]);
 const rot=btn('',()=>{dir=(dir+1)%4;label()});
-btn('Làm lại',()=>{reset();draw()});
-function label(){tools.forEach(([t,b])=>b.setAttribute('aria-pressed',t==tool));rot.textContent='Xoay '+ARW[dir]}
-onkeydown=e=>{if(e.key.toLowerCase()=='r')rot.click()};
-reset();label();draw();setInterval(step,300);(function loop(){draw();requestAnimationFrame(loop)})();
+const pauseBtn=btn('',()=>{paused=!paused;updateControls()});
+const speedBtn=btn('',()=>{speed=speed===1?2:1;restartTimer();updateControls()});
+btn('Làm lại',()=>{reset(true);setHint('Đã đặt lại bản đồ.')});
+
+function updateControls(){
+  pauseBtn.textContent=paused?'Tiếp tục':'Tạm dừng';
+  pauseBtn.setAttribute('aria-pressed',paused);
+  speedBtn.textContent='Tốc độ '+speed+'x';
+  speedBtn.setAttribute('aria-pressed',speed===2);
+}
+function label(){
+  tools.forEach(([t,b])=>b.setAttribute('aria-pressed',t===tool));
+  rot.textContent='Xoay '+ARW[dir];
+}
+
+onkeydown=e=>{
+  if(e.key.toLowerCase()==='r')rot.click();
+  if(e.code==='Space'){e.preventDefault();pauseBtn.click()}
+};
+
+if(!load())reset(false);
+updateControls();label();restartTimer();
+(function loop(){draw();requestAnimationFrame(loop)})();
 </script>
 </body>
 </html>
