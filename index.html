@@ -4,114 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Game Build Base</title>
-<meta name="claude:search" content="Game xây nhà máy tự động trên lưới. Người chơi đặt máy khoan, máy trồng cây, băng chuyền, bộ chia, lò nung, máy tinh luyện, máy lắp ráp, máy sản xuất pin, trụ điện và pin mặt trời.">
+<meta name="claude:search" content="Game xây nhà máy tự động trên lưới. Người chơi đặt máy khoan, máy trồng cây, băng chuyền, lò nung, máy tinh luyện, máy lắp ráp, máy sản xuất pin, trụ điện và pin mặt trời.">
 <style>
-:root{
-  --bg:#1c0b0e;--panel:#2c1216;--panel2:#3d181e;--line:#6c2832;
-  --ink:#fff0f0;--muted:#d9a5ac;--hi:#ff5c5c;--hi2:#ff9494;
-  --ok:#4ade80;--warn:#facc15;--err:#ff2e4c;
-  box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{
-  margin:0;padding:10px 12px 16px;background:radial-gradient(circle at 50% 0%,#3a131a 0%,var(--bg) 55%);
-  color:var(--ink);font:14px/1.4 system-ui,-apple-system,sans-serif;max-width:860px;margin-inline:auto;
-}
-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-h1{font-size:20px;margin:0;letter-spacing:.4px;color:#ff8f8f;text-shadow:0 2px 10px rgba(255,60,80,.35)}
-#hud{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.chip{
-  background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:6px;
-  font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
-}
-.chip.over{border-color:var(--err);color:#ff6b81;animation:pulse 1s infinite}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,46,76,.45)}50%{box-shadow:0 0 0 4px rgba(255,46,76,.1)}}
-#stageWrap{
-  position:relative;border-radius:8px;overflow:hidden;border:2px solid #7d2a36;
-  box-shadow:0 14px 36px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);background:#1a090c;
-}
-canvas{width:100%;display:block;touch-action:none}
-#overlay{
-  position:absolute;inset:0;background:rgba(20,6,9,.82);backdrop-filter:blur(4px);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;z-index:5;
-}
-#overlay.hidden{display:none}
-#overlay h2{margin:0;font-size:26px;color:#ff9aa2}
-#overlay p{margin:0;max-width:460px;color:#f5cfd4}
-.ovStats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0}
-.ovBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-#bar{
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin:8px 0 6px;
-}
-#ctrl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-button{
-  font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:var(--panel);
-  border:1px solid var(--line);border-radius:6px;padding:7px 9px;cursor:pointer;
-  transition:transform .08s,background .15s,border-color .15s;
-}
-button:hover{background:var(--panel2)}
-button:active{transform:scale(.97)}
-button[aria-pressed=true]{border-color:var(--hi);background:#5f1f29;box-shadow:0 0 0 1px rgba(255,92,92,.4)}
-button.primary{background:#b91c1c;border-color:#ff6b6b;font-size:14px;padding:9px 18px}
-button.primary:hover{background:#dc2626}
-.tbtn{display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-.dot{width:9px;height:9px;border-radius:2px;display:inline-block;border:1px solid rgba(0,0,0,.5)}
-#hint{font-size:12.5px;color:#ffa8a8;min-height:1.3em;margin:4px 0}
-.note{font-size:12px;color:var(--muted);margin:4px 0}
+:root{--bg:#2a1215;--ink:#ffe8e8;--card:#431c21;--hi:#ff5c5c;--ok:#ff7b7b;--err:#ff2e4c;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);color-scheme:dark}
+body{margin:0;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif;max-width:820px;margin-inline:auto}
+h1{font-size:20px;margin:0 0 4px;color:#ff8a8a}
+p{margin:6px 0}
+#hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-weight:700;margin:6px 0 8px}
+#hud span{background:var(--card);border:1px solid #6b2931;padding:4px 10px;border-radius:4px;font-size:13px}
+#bar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid #6b2931;border-radius:4px;padding:7px 10px;cursor:pointer}
+button[aria-pressed=true]{border-color:var(--hi);background:#64232b}
+button:hover{filter:brightness(1.12)}
+canvas{width:100%;display:block;touch-action:none;border-radius:4px;background:#240c10;border:2px solid #7a2630}
+#hint{font-size:13px;color:#ff9e9e;min-height:1.4em}
+.note{font-size:13px;opacity:.9}
 </style>
 </head>
 <body>
-<header>
-  <h1>⚙ Game Build Base</h1>
-  <div id="hud">
-    <span class="chip" id="st">Điểm: 0 / 50</span>
-    <span class="chip" id="pw">Điện: 0 / 10</span>
-    <span class="chip" id="stStock">Q:0 · T:0 · N:0</span>
-    <span class="chip" id="rate">0/phút</span>
-    <span class="chip" id="clock">00:00</span>
-  </div>
-</header>
-
-<div id="stageWrap">
-  <canvas id="c" width="672" height="432" aria-label="Bản đồ nhà máy"></canvas>
-  <div id="overlay">
-    <h2 id="ovTitle">Game Build Base</h2>
-    <p id="ovDesc">Xây dựng dây chuyền khai thác Quặng, Than, Trồng cây, Tinh luyện, Lắp ráp và Sản xuất Pin để đạt <b>50 điểm giao hàng</b>.</p>
-    <div class="ovStats" id="ovStats"></div>
-    <div class="ovBtns" id="ovBtns"></div>
-  </div>
+<h1>Game Build Base</h1>
+<div id="hud">
+  <span id="st">Điểm giao: 0 / 40</span>
+  <span id="pw">Điện: 0 / 10</span>
+  <span id="stStock">Q: 0 | T: 0 | Nhựa: 0</span>
+  <span id="rate">Tốc độ: 0/phút</span>
 </div>
-
 <div id="bar"></div>
-<div id="ctrl"></div>
+<canvas id="c" width="672" height="432" aria-label="Bản đồ nhà máy"></canvas>
 <p id="hint"></p>
-<p class="note"><b>Chuỗi:</b> Khoan (Quặng/Than) · Trồng cây (ô đất hồng → Nhựa) → Drone về Căn cứ → Cổng xuất (viền Căn cứ) → Băng chuyền / Bộ chia → Lò nung hoặc Tinh luyện (Tấm) → <b>Lắp ráp</b> (2 Tấm = +1 Linh kiện) hoặc <b>Sản xuất Pin</b> (1 Tấm + 1 Nhựa = +2 Pin) → Căn cứ.</p>
-<p class="note"><b>Phím tắt:</b> <code>R</code> xoay hướng · <code>Space</code> tạm dừng · <code>1–9</code> chọn nhanh máy · Kéo chuột để vẽ băng chuyền hoặc xoá.</p>
-
+<p class="note"><b>Chuỗi sản xuất:</b> Khoan (Quặng/Than) hoặc Trồng cây (ô đất trồng → Nhựa) → Drone về Căn cứ → Cổng xuất → Băng chuyền → Lò/Tinh luyện (Tấm) → <b>Lắp ráp</b> (2 Tấm = Linh kiện, +1) hoặc <b>Sản xuất pin</b> (1 Tấm + 1 Nhựa = Pin, +2) → Băng chuyền về Căn cứ.</p>
+<p class="note"><b>Mẹo:</b> Dùng <b>Nâng cấp</b> để tăng Lv.2 cho máy. Phím <b>R</b> xoay hướng, <b>Space</b> tạm dừng, kéo chuột vẽ băng chuyền hoặc xoá.</p>
 <script>
-const W=14,H=9,S=48,GOAL=50,SAVE_KEY='game_build_base_red_v5';
+const W=14,H=9,S=48,GOAL=40,SAVE_KEY='game_build_base_red_v4';
 const cv=document.getElementById('c'),g=cv.getContext('2d');
 const DIR=[[1,0],[0,1],[-1,0],[0,-1]],ARW=['→','↓','←','↑'];
 
 const NAME={
   belt:'Băng chuyền',
-  splitter:'Bộ chia',
   port:'Cổng xuất',
   miner:'Máy khoan',
   planter:'Trồng cây',
   furnace:'Lò nung',
   refiner:'Tinh luyện',
   asm:'Lắp ráp',
-  battery:'Làm Pin',
+  battery:'Sản xuất pin',
   pole:'Trụ điện',
-  solar:'Pin MT',
+  solar:'Pin mặt trời',
   upgrade:'Nâng cấp',
   del:'Xoá'
 };
 const COL={
-  belt:'#38151b',
-  splitter:'#7c2d12',
-  port:'#f43f5e',
   miner:'#e05a47',
   planter:'#db2777',
   furnace:'#b91c1c',
@@ -121,8 +63,7 @@ const COL={
   pole:'#fda4af',
   solar:'#991b1b',
   depot:'#7f1d1d',
-  upgrade:'#facc15',
-  del:'#ef4444'
+  port:'#f43f5e'
 };
 const PWR_USE={miner:1,planter:1,furnace:2,refiner:3,asm:3,battery:3,port:1};
 const oreMap={
@@ -131,13 +72,12 @@ const oreMap={
 };
 const soilMap={'11,4':'bio','12,4':'bio','11,5':'bio','12,5':'bio'};
 
-let map={},tool='belt',dir=0,done=0,oreStock=0,coalStock=0,bioStock=0;
-let drones=[],popups=[],particles=[],started=false,won=false;
+let map={},tool='belt',dir=0,done=0,oreStock=0,coalStock=0,bioStock=0,drones=[],popups=[];
 let tick=0,simTicks=0,portCycle=0,last=null,down=false,hover=null,paused=false,speed=1,soundOn=true;
 let powered=new Set(),powerLinks=[],powerUsed=0,powerCap=10,lowPower=false;
 let timer=null,animT=0,audioCtx=null;
 
-function beep(freq=520,dur=0.055,type='sine',gain=0.035){
+function beep(freq=520,dur=0.06,type='sine',gain=0.04){
   if(!soundOn)return;
   try{
     const Ctx=window.AudioContext||window.webkitAudioContext;
@@ -145,22 +85,15 @@ function beep(freq=520,dur=0.055,type='sine',gain=0.035){
     if(!audioCtx)audioCtx=new Ctx();
     if(audioCtx.state==='suspended')audioCtx.resume();
     const o=audioCtx.createOscillator(),gn=audioCtx.createGain();
-    o.type=type;o.frequency.value=freq;gn.gain.value=gain;
+    o.type=type;o.frequency.value=freq;
+    gn.gain.value=gain;
     o.connect(gn);gn.connect(audioCtx.destination);
     o.start();o.stop(audioCtx.currentTime+dur);
   }catch(_){}
 }
 
-function addPopup(x,y,txt,color='#ff9aa2'){
+function addPopup(x,y,txt,color='#ff8a8a'){
   popups.push({x:x*S+24,y:y*S+18,txt,color,t:Date.now()});
-}
-
-function burst(x,y,color='#ff8a8a',n=8){
-  const cx=x*S+24,cy=y*S+24;
-  for(let i=0;i<n;i++){
-    const a=Math.random()*Math.PI*2,sp=18+Math.random()*42;
-    particles.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.45+Math.random()*0.25,age:0,c:color,r:2+Math.random()*2});
-  }
 }
 
 function isDepot(x,y){return x>=6&&x<=8&&y>=3&&y<=5}
@@ -205,63 +138,10 @@ function power(){
   lowPower=powerUsed>powerCap;
 }
 
-function machineCount(){
-  return Object.values(map).filter(m=>m.t!=='depot').length;
-}
-
-function formatTime(sec){
-  const m=Math.floor(sec/60),s=Math.floor(sec%60);
-  return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
-}
-
-function showStartOverlay(hasSave){
-  const ov=document.getElementById('overlay');
-  ov.classList.remove('hidden');
-  document.getElementById('ovTitle').textContent='Game Build Base';
-  document.getElementById('ovDesc').innerHTML='Xây dựng dây chuyền khai thác Quặng, Than, Trồng cây, Tinh luyện, Lắp ráp và Sản xuất Pin để đạt <b>'+GOAL+' điểm giao hàng</b>.';
-  document.getElementById('ovStats').innerHTML=hasSave?'<span class="chip">Đã có bản lưu: '+done+' / '+GOAL+' điểm</span>':'';
-  const btns=document.getElementById('ovBtns');
-  btns.innerHTML='';
-  if(hasSave){
-    const b1=document.createElement('button');b1.className='primary';b1.textContent='Tiếp tục chơi';
-    b1.onclick=()=>{started=true;paused=false;ov.classList.add('hidden');updateControls();beep(620,0.08,'triangle',0.04)};
-    btns.append(b1);
-  }
-  const b2=document.createElement('button');b2.className=hasSave?'':'primary';b2.textContent='Chơi mới';
-  b2.onclick=()=>{reset(true);started=true;won=false;paused=false;ov.classList.add('hidden');updateControls();beep(520,0.08,'triangle',0.04)};
-  btns.append(b2);
-}
-
-function showWinOverlay(){
-  won=true;
-  const ov=document.getElementById('overlay');
-  ov.classList.remove('hidden');
-  const sec=simTicks*0.3;
-  const rate=Math.round(done/Math.max(1/60,sec/60));
-  document.getElementById('ovTitle').textContent='Hoàn Thành Nhiệm Vụ!';
-  document.getElementById('ovDesc').textContent='Trạm sản xuất của bạn đã đạt mục tiêu giao hàng.';
-  document.getElementById('ovStats').innerHTML=
-    '<span class="chip">Điểm: '+done+' / '+GOAL+'</span>'+
-    '<span class="chip">Thời gian: '+formatTime(sec)+'</span>'+
-    '<span class="chip">Tốc độ: '+rate+'/phút</span>'+
-    '<span class="chip">Công trình: '+machineCount()+'</span>';
-  const btns=document.getElementById('ovBtns');
-  btns.innerHTML='';
-  const b1=document.createElement('button');b1.className='primary';b1.textContent='Chơi lại';
-  b1.onclick=()=>{reset(true);won=false;started=true;paused=false;ov.classList.add('hidden');updateControls()};
-  btns.append(b1);
-  const b2=document.createElement('button');b2.textContent='Xem tiếp bản đồ';
-  b2.onclick=()=>{ov.classList.add('hidden');paused=true;updateControls()};
-  btns.append(b2);
-  beep(880,0.12,'triangle',0.05);
-  setTimeout(()=>beep(1100,0.15,'triangle',0.05),130);
-}
-
 function reset(clearSave=false){
   map={};
   for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
-  done=0;oreStock=0;coalStock=0;bioStock=0;drones=[];popups=[];particles=[];
-  tick=0;simTicks=0;paused=false;won=false;
+  done=0;oreStock=0;coalStock=0;bioStock=0;drones=[];popups=[];tick=0;simTicks=0;paused=false;
   if(clearSave)localStorage.removeItem(SAVE_KEY);
   power();updateControls();save();
 }
@@ -278,22 +158,25 @@ function load(){
     if(!raw)return false;
     const data=JSON.parse(raw);
     if(!data||!data.map)return false;
-    map=data.map;done=data.done||0;oreStock=data.oreStock||0;coalStock=data.coalStock||0;bioStock=data.bioStock||0;simTicks=data.simTicks||0;
-    drones=[];popups=[];particles=[];
+    map=data.map;
+    done=data.done||0;
+    oreStock=data.oreStock||0;
+    coalStock=data.coalStock||0;
+    bioStock=data.bioStock||0;
+    simTicks=data.simTicks||0;
+    drones=[];popups=[];
     for(let x=6;x<9;x++)for(let y=3;y<6;y++)map[x+','+y]={t:'depot'};
     power();
     return true;
   }catch(_){return false}
 }
 
-function give(to,item,tx,ty){
+function give(to,item){
   if(!to)return false;
   if(to.t==='belt'){if(to.item)return false;to.item=item;to.moved=tick;return true}
-  if(to.t==='splitter'){if(to.item)return false;to.item=item;to.moved=tick;return true}
   if(to.t==='depot'){
-    if(item==='part'){done+=1;addPopup(7,4,'+1','#ff9e9e');burst(7,4,'#ff8a8a',10);beep(720,0.08,'triangle',0.05)}
-    if(item==='cell'){done+=2;addPopup(7,4,'+2 PIN','#fecdd3');burst(7,4,'#fda4af',14);beep(880,0.09,'triangle',0.05)}
-    if(done>=GOAL&&!won)showWinOverlay();
+    if(item==='part'){done+=1;addPopup(7,4,'+1','#ff9e9e');beep(720,0.08,'triangle',0.05)}
+    if(item==='cell'){done+=2;addPopup(7,4,'+2 PIN','#fecdd3');beep(880,0.09,'triangle',0.05)}
     return true;
   }
   if(to.t==='furnace'&&item==='ore'&&(to.n||0)<6){to.n=(to.n||0)+1;return true}
@@ -321,7 +204,7 @@ function takeStock(){
 }
 
 function step(){
-  if(!started||paused||won)return;
+  if(paused||done>=GOAL)return;
   tick++;
   simTicks++;
   const now=Date.now();
@@ -330,23 +213,9 @@ function step(){
   for(const k in map){
     const m=map[k],[x,y]=k.split(',').map(Number);
     const lv=m.lv||1;
-    const d=m.d||0;
-    const to=map[(x+DIR[d][0])+','+(y+DIR[d][1])];
-
+    const to=map[(x+DIR[m.d||0][0])+','+(y+DIR[m.d||0][1])];
     if(m.t==='belt'){
       if(m.item&&m.moved!==tick&&give(to,m.item))m.item=null;
-      continue;
-    }
-    if(m.t==='splitter'){
-      if(m.item&&m.moved!==tick){
-        const dirs=[d,(d+1)%4,(d+3)%4];
-        const start=m.sp||0;
-        for(let i=0;i<3;i++){
-          const nd=dirs[(start+i)%3];
-          const target=map[(x+DIR[nd][0])+','+(y+DIR[nd][1])];
-          if(give(target,m.item)){m.item=null;m.sp=(start+i+1)%3;break}
-        }
-      }
       continue;
     }
     if(!powered.has(k)||!canRunPower){m.active=false;continue}
@@ -381,26 +250,26 @@ function step(){
     }
     if(m.t==='furnace'){
       const need=Math.max(2,5-(lv-1)*2);
-      if((m.n||0)>=1){m.active=true;if(++m.p>=need){m.out='plate';m.n--;m.p=0;burst(x,y,'#fca5a5',4)}}
+      if((m.n||0)>=1){m.active=true;if(++m.p>=need){m.out='plate';m.n--;m.p=0}}
       else{m.active=false;m.p=0}
     }
     if(m.t==='refiner'){
       const need=Math.max(2,6-(lv-1)*2);
       if((m.n||0)>=2&&(m.c||0)>=1){
         m.active=true;
-        if(++m.p>=need){m.out='plate';m.n-=2;m.c--;m.p=0;addPopup(x,y,'+Tấm','#fecdd3');burst(x,y,'#f472b6',6)}
+        if(++m.p>=need){m.out='plate';m.n-=2;m.c--;m.p=0;addPopup(x,y,'+Tấm','#fecdd3')}
       }else{m.active=false;m.p=0}
     }
     if(m.t==='asm'){
       const need=Math.max(3,8-(lv-1)*2);
-      if((m.n||0)>=2){m.active=true;if(++m.p>=need){m.out='part';m.n-=2;m.p=0;burst(x,y,'#ff8a8a',6)}}
+      if((m.n||0)>=2){m.active=true;if(++m.p>=need){m.out='part';m.n-=2;m.p=0}}
       else{m.active=false;m.p=0}
     }
     if(m.t==='battery'){
       const need=Math.max(3,7-(lv-1)*2);
       if((m.n||0)>=1&&(m.b||0)>=1){
         m.active=true;
-        if(++m.p>=need){m.out='cell';m.n--;m.b--;m.p=0;addPopup(x,y,'+Pin','#fda4af');burst(x,y,'#fb7185',8)}
+        if(++m.p>=need){m.out='cell';m.n--;m.b--;m.p=0;addPopup(x,y,'+Pin','#fda4af')}
       }else{m.active=false;m.p=0}
     }
   }
@@ -423,58 +292,55 @@ function restartTimer(){
 }
 
 function text(s,x,y,c,z){
-  g.fillStyle=c;g.font='bold '+z+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);
+  g.fillStyle=c;
+  g.font='bold '+z+'px system-ui';
+  g.textAlign='center';
+  g.textBaseline='middle';
+  g.fillText(s,x,y);
 }
 
-function drawItem(t,x,y){
-  g.save();
-  g.translate(x,y);
-  g.strokeStyle='#1a0508';g.lineWidth=1.4;
-  if(t==='ore'){
-    g.fillStyle='#a8431b';g.beginPath();g.moveTo(-7,-3);g.lineTo(-2,-8);g.lineTo(7,-4);g.lineTo(8,4);g.lineTo(1,8);g.lineTo(-7,5);g.closePath();g.fill();g.stroke();
-  }else if(t==='coal'){
-    g.fillStyle='#2c1116';g.fillRect(-7,-6,14,12);g.strokeRect(-7,-6,14,12);
-    g.fillStyle='#fda4af';g.fillRect(-3,-2,3,3);
-  }else if(t==='bio'){
-    g.fillStyle='#ec4899';g.beginPath();g.arc(0,0,7,0,Math.PI*2);g.fill();g.stroke();
-    g.fillStyle='#fbcfe8';g.beginPath();g.arc(-2,-2,2.5,0,Math.PI*2);g.fill();
-  }else if(t==='plate'){
-    g.fillStyle='#ffe4e6';g.fillRect(-8,-6,16,12);g.strokeRect(-8,-6,16,12);
-    g.fillStyle='#fda4af';g.fillRect(-5,-3,10,2);
-  }else if(t==='part'){
-    g.fillStyle='#ff5c5c';g.fillRect(-7,-7,14,14);g.strokeRect(-7,-7,14,14);
-    g.fillStyle='#1a0508';g.fillRect(-3,-3,6,6);
-  }else if(t==='cell'){
-    g.fillStyle='#f43f5e';g.fillRect(-6,-8,12,16);g.strokeRect(-6,-8,12,16);
-    g.fillStyle='#fff';g.fillRect(-3,-4,6,3);g.fillRect(-3,1,6,3);
-  }
-  g.restore();
+function item(t,x,y){
+  const fill={ore:'#9a3412',coal:'#450a0a',bio:'#be185d',plate:'#ffe4e6',part:'#ff5c5c',cell:'#f43f5e'}[t]||'#9a3412';
+  g.fillStyle=fill;
+  g.beginPath();g.arc(x,y,9,0,Math.PI*2);g.fill();
+  g.strokeStyle='#1a0508';g.lineWidth=1.5;g.stroke();
+  if(t==='part'){g.fillStyle='#1a0508';g.fillRect(x-3,y-3,6,6)}
+  if(t==='cell'){g.fillStyle='#fff';g.fillRect(x-4,y-2,8,4)}
 }
 
 function drawBelt(px,py,d,it){
   const cx=px+24,cy=py+24;
-  g.fillStyle='#2a0e13';g.fillRect(px+2,py+2,S-4,S-4);
-  g.strokeStyle='#5a212a';g.lineWidth=1;g.strokeRect(px+2.5,py+2.5,S-5,S-5);
-  g.save();g.translate(cx,cy);g.rotate(d*Math.PI/2);
-  g.strokeStyle='#a82c3e';g.lineWidth=3;
+  g.fillStyle='#341218';
+  g.fillRect(px+3,py+3,S-6,S-6);
+  g.save();
+  g.translate(cx,cy);
+  g.rotate(d*Math.PI/2);
+  g.strokeStyle='#9f2a3b';
+  g.lineWidth=3;
   const off=(animT*28)%14;
   for(let x=-21+off;x<20;x+=14){
-    g.beginPath();g.moveTo(x-4,-11);g.lineTo(x+4,0);g.lineTo(x-4,11);g.stroke();
+    g.beginPath();
+    g.moveTo(x-4,-11);
+    g.lineTo(x+4,0);
+    g.lineTo(x-4,11);
+    g.stroke();
   }
   g.restore();
-  if(it)drawItem(it,cx,cy);
+  if(it)item(it,cx,cy);
 }
 
 function drawProgress(px,py,val,max){
   if(!val)return;
   const w=S-12,r=Math.min(1,val/max);
-  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(px+6,py+S-9,w,4.5);
-  g.fillStyle='#ff7b7b';g.fillRect(px+6,py+S-9,w*r,4.5);
+  g.fillStyle='rgba(0,0,0,.5)';
+  g.fillRect(px+6,py+S-10,w,5);
+  g.fillStyle='#ff6b6b';
+  g.fillRect(px+6,py+S-10,w*r,5);
 }
 
 function drawStatusDot(px,py,ok,active){
-  g.fillStyle=!ok?'#ff1e42':active?'#4ade80':'#facc15';
-  g.beginPath();g.arc(px+S-8,py+8,3.6,0,Math.PI*2);g.fill();
+  g.fillStyle=!ok?'#ff1e42':active?'#ff9e9e':'#fb7185';
+  g.beginPath();g.arc(px+S-9,py+9,4,0,Math.PI*2);g.fill();
   g.strokeStyle='#1a0508';g.lineWidth=1;g.stroke();
 }
 
@@ -482,7 +348,7 @@ function canPlace(x,y){
   if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return false;
   const k=x+','+y;
   if(tool==='del')return Boolean(map[k]);
-  if(tool==='upgrade')return Boolean(map[k]&&map[k].t!=='belt'&&map[k].t!=='port'&&map[k].t!=='splitter'&&(map[k].lv||1)<2);
+  if(tool==='upgrade')return Boolean(map[k]&&map[k].t!=='belt'&&map[k].t!=='port'&&(map[k].lv||1)<2);
   if(tool==='miner')return Boolean(oreMap[k]);
   if(tool==='planter')return Boolean(soilMap[k]);
   if(tool==='port')return portDir(x,y)!==null;
@@ -490,121 +356,120 @@ function canPlace(x,y){
 }
 
 function draw(){
-  const dt=0.016;
-  if(started&&!paused)animT+=dt*speed;
+  animT+=paused?0:0.016*speed;
   const now=Date.now();
   g.clearRect(0,0,cv.width,cv.height);
 
   for(let x=0;x<W;x++)for(let y=0;y<H;y++){
     const k=x+','+y,px=x*S,py=y*S,m=map[k],cx=px+24,cy=py+24;
-    const isPwr=powered.has(k);
-    g.fillStyle=isPwr?((x+y)%2?'#571c24':'#501921'):((x+y)%2?'#2c1015':'#280e13');
-    g.fillRect(px,py,S,S);
-    g.strokeStyle='rgba(255,150,150,.06)';g.lineWidth=1;g.strokeRect(px+.5,py+.5,S-1,S-1);
+    g.fillStyle=powered.has(k)?'#5c1d26':'#351318';
+    g.fillRect(px,py,S-1,S-1);
 
     const ore=oreMap[k];
     if(ore){
-      g.fillStyle=ore==='coal'?'#3b0e18':'#8a1d1d';
-      for(const[a,b]of[[7,9],[29,13],[17,31]])g.fillRect(px+a,py+b,11,9);
+      g.fillStyle=ore==='coal'?'#4c111e':'#991b1b';
+      for(const[a,b]of[[8,10],[30,14],[18,32]])g.fillRect(px+a,py+b,11,9);
       g.fillStyle=ore==='coal'?'#fda4af':'#fca5a5';
-      g.fillRect(px+9,py+11,4,4);g.fillRect(px+31,py+15,4,4);
+      g.fillRect(px+10,py+12,4,4);g.fillRect(px+32,py+16,4,4);
     }
     if(soilMap[k]){
-      g.fillStyle='#5f1830';g.fillRect(px+4,py+4,S-8,S-8);
-      g.strokeStyle='#f472b6';g.lineWidth=1;g.strokeRect(px+6,py+6,S-12,S-12);
+      g.fillStyle='#6b1d36';
+      g.fillRect(px+4,py+4,S-8,S-8);
+      g.strokeStyle='#f472b6';g.lineWidth=1;
+      g.strokeRect(px+6,py+6,S-12,S-12);
     }
     if(!m)continue;
     if(m.t==='belt'){drawBelt(px,py,m.d,m.item);continue}
     if(m.t==='depot'){g.fillStyle=COL.depot;g.fillRect(px,py,S,S);continue}
 
-    const pop=m.born?Math.max(0,1-(now-m.born)/180):0;
-    g.save();
-    if(pop>0){const sc=1+Math.sin(pop*Math.PI)*0.12;g.translate(cx,cy);g.scale(sc,sc);g.translate(-cx,-cy)}
-
-    g.fillStyle='rgba(0,0,0,.32)';g.fillRect(px+5,py+6,S-6,S-6);
-    g.fillStyle=COL[m.t];g.fillRect(px+3,py+3,S-6,S-6);
-    g.strokeStyle='rgba(255,255,255,.22)';g.lineWidth=1.2;g.strokeRect(px+3.5,py+3.5,S-7,S-7);
+    g.fillStyle=COL[m.t];
+    g.fillRect(px+3,py+3,S-6,S-6);
+    g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=1.5;
+    g.strokeRect(px+3,py+3,S-6,S-6);
 
     const lv=m.lv||1;
-    if(lv>1)text('L2',px+12,py+10,'#fff',9);
+    if(lv>1)text('L2',px+12,py+9,'#fff',9);
 
-    const hasPwr=isPwr&&!lowPower;
-    if(m.t==='splitter'){
-      text('CHIA',cx,cy-6,'#fff',10);
-      text(ARW[m.d],cx,cy+10,'#fde68a',14);
-      if(m.item)drawItem(m.item,cx,cy);
-    }else if(m.t==='solar'){
+    const hasPwr=powered.has(k)&&!lowPower;
+    if(m.t==='solar'){
       g.fillStyle='#5c141d';g.fillRect(px+8,py+10,S-16,S-20);
-      g.strokeStyle='#fda4af';g.lineWidth=1;
-      g.beginPath();g.moveTo(cx,py+10);g.lineTo(cx,py+38);g.moveTo(px+8,cy);g.lineTo(px+40,cy);g.stroke();
       text('+'+(6*lv)+'⚡',cx,cy+14,'#ffe4e6',10);
-      drawStatusDot(px,py,isPwr,true);
-    }else if(m.t==='pole'){
-      text('⚡',cx,cy-1,'#1a0508',22);
-    }else if(m.t==='miner'){
+      drawStatusDot(px,py,powered.has(k),true);
+      continue;
+    }
+    if(m.t==='pole'){text('⚡',cx,cy-1,'#1a0508',22);continue}
+    if(m.t==='miner'){
       g.save();g.translate(cx,cy-3);
-      if(hasPwr&&oreMap[k])g.rotate(animT*5.5*lv);
+      if(hasPwr&&oreMap[k])g.rotate(animT*5*lv);
       g.strokeStyle='#1a0508';g.lineWidth=3;
-      g.beginPath();g.moveTo(-10,0);g.lineTo(10,0);g.moveTo(0,-10);g.lineTo(0,10);g.stroke();
+      g.beginPath();g.moveTo(-9,0);g.lineTo(9,0);g.moveTo(0,-9);g.lineTo(0,9);g.stroke();
       g.restore();
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='planter'){
+      continue;
+    }
+    if(m.t==='planter'){
       const sway=hasPwr?Math.sin(animT*4)*2:0;
-      g.fillStyle='#fbcfe8';g.beginPath();g.arc(cx+sway,cy-5,8,0,Math.PI*2);g.fill();
+      g.fillStyle='#fbcfe8';
+      g.beginPath();g.arc(cx+sway,cy-5,8,0,Math.PI*2);g.fill();
       text('CÂY',cx,cy+10,'#1a0508',10);
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='furnace'){
-      if(m.active&&hasPwr){
-        const r=9+Math.sin(animT*10)*2;
-        g.fillStyle='rgba(255,190,120,.65)';g.beginPath();g.arc(cx,cy-4,r,0,Math.PI*2);g.fill();
-      }
-      text('LÒ '+ARW[m.d],cx,cy-6,'#fff',11);
+      continue;
+    }
+    if(m.t==='furnace'){
+      if(m.active&&hasPwr){g.fillStyle='rgba(255,150,150,.55)';g.beginPath();g.arc(cx,cy-4,10,0,Math.PI*2);g.fill()}
+      text('LÒ '+ARW[m.d],cx,cy-6,'#fff',12);
       text('Q:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
       drawProgress(px,py,m.p,Math.max(2,5-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='refiner'){
+      continue;
+    }
+    if(m.t==='refiner'){
       text('TINH '+ARW[m.d],cx,cy-6,'#fff',10);
       text((m.n||0)+'Q/'+(m.c||0)+'T',cx,cy+10,'#ffe4e6',9);
       drawProgress(px,py,m.p,Math.max(2,6-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='asm'){
-      g.save();g.translate(cx,cy-4);if(m.active&&hasPwr)g.rotate(animT*3.5);
-      g.strokeStyle='rgba(255,255,255,.45)';g.lineWidth=2;g.strokeRect(-7,-7,14,14);g.restore();
-      text('RÁP '+ARW[m.d],cx,cy-6,'#fff',11);
-      text('T:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
+      continue;
+    }
+    if(m.t==='asm'){
+      text('RÁP '+ARW[m.d],cx,cy-6,'#fff',12);
+      text('Tấm:'+(m.n||0),cx,cy+10,'#ffe4e6',10);
       drawProgress(px,py,m.p,Math.max(3,8-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='battery'){
+      continue;
+    }
+    if(m.t==='battery'){
       text('PIN '+ARW[m.d],cx,cy-6,'#1a0508',10);
       text((m.n||0)+'T/'+(m.b||0)+'N',cx,cy+10,'#1a0508',9);
       drawProgress(px,py,m.p,Math.max(3,7-(lv-1)*2));
       drawStatusDot(px,py,hasPwr,m.active);
-    }else if(m.t==='port'){
+      continue;
+    }
+    if(m.t==='port'){
       text('XUẤT',cx,cy-6,'#fff',11);
       text(ARW[m.d],cx,cy+10,'#fff',15);
       drawStatusDot(px,py,hasPwr,m.active);
     }
-    g.restore();
   }
 
   g.save();
-  g.strokeStyle=lowPower?'rgba(255,30,66,.95)':'rgba(255,150,150,.55)';
-  g.lineWidth=2;g.setLineDash([5,5]);g.lineDashOffset=-animT*20;
+  g.strokeStyle=lowPower?'rgba(255,30,66,.9)':'rgba(255,138,138,.65)';
+  g.lineWidth=2;g.setLineDash([4,4]);
   for(const[x1,y1,x2,y2]of powerLinks){
     g.beginPath();g.moveTo(x1*S+24,y1*S+24);g.lineTo(x2*S+24,y2*S+24);g.stroke();
   }
   g.restore();
 
-  if(hover&&started){
+  if(hover){
     const[hx,hy]=hover;
     if(hx>=0&&hy>=0&&hx<W&&hy<H){
       const ok=canPlace(hx,hy);
       g.save();
-      g.strokeStyle=ok?'#ff9aa2':'#ff1e42';g.lineWidth=3;
+      g.strokeStyle=ok?'#ff8a8a':'#ff1e42';
+      g.lineWidth=3;
       g.strokeRect(hx*S+2,hy*S+2,S-4,S-4);
-      if(ok&&['belt','splitter','port','furnace','refiner','asm','battery'].includes(tool)){
+      if(ok&&['belt','port','furnace','refiner','asm','battery'].includes(tool)){
         const d=tool==='port'?portDir(hx,hy):dir;
         text(ARW[d],hx*S+24,hy*S+24,'rgba(255,255,255,.9)',22);
       }
@@ -614,83 +479,66 @@ function draw(){
 
   g.strokeStyle='#ff6b6b';g.lineWidth=3;
   g.strokeRect(6*S+1.5,3*S+1.5,3*S-3,3*S-3);
-  text('CĂN CỨ',7*S+24,4*S+8,'#fff',17);
-  text('Q:'+oreStock+' T:'+coalStock+' N:'+bioStock,7*S+24,4*S+32,'#ffe4e6',11);
+  text('CĂN CỨ',7*S+24,4*S+10,'#fff',17);
+  text('Q:'+oreStock+' T:'+coalStock+' N:'+bioStock,7*S+24,4*S+34,'#ffe4e6',11);
 
   const dur=2000/speed;
   for(const d of drones){
     const q=Math.min(1,(now-d.s)/dur);
     const x=d.x+(7*S+24-d.x)*q;
-    const y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*36;
-    g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(x,y+26,10,4,0,0,Math.PI*2);g.fill();
+    const y=d.y+(4*S+24-d.y)*q-Math.sin(q*Math.PI)*34;
     g.fillStyle='#ffe4e6';g.fillRect(x-12,y-3,24,6);
-    for(const a of[-12,12]){
-      g.strokeStyle='#fff';g.lineWidth=2;
-      const rw=6+Math.sin(animT*35)*3;
-      g.beginPath();g.moveTo(x+a-rw,y-5);g.lineTo(x+a+rw,y-5);g.stroke();
-    }
-    drawItem(d.kind||'ore',x,y+9);
+    for(const a of[-12,12]){g.beginPath();g.arc(x+a,y-4,6,0,Math.PI*2);g.fill()}
+    item(d.kind||'ore',x,y+9);
   }
-
-  particles=particles.filter(p=>{
-    p.age+=dt;
-    if(p.age>=p.life)return false;
-    p.x+=p.vx*dt;p.y+=p.vy*dt;
-    g.save();g.globalAlpha=1-p.age/p.life;g.fillStyle=p.c;
-    g.beginPath();g.arc(p.x,p.y,p.r,0,Math.PI*2);g.fill();g.restore();
-    return true;
-  });
 
   popups=popups.filter(p=>{
     const age=(now-p.t)/1000;
     if(age>1.1)return false;
-    g.save();g.globalAlpha=1-age/1.1;
-    text(p.txt,p.x,p.y-age*24,p.color,13);g.restore();
+    g.save();
+    g.globalAlpha=1-age/1.1;
+    text(p.txt,p.x,p.y-age*24,p.color,13);
+    g.restore();
     return true;
   });
 
-  const sec=simTicks*0.3;
-  const rate=Math.round(done/Math.max(1/60,sec/60));
-  document.getElementById('st').textContent='Điểm: '+done+' / '+GOAL;
+  const mins=Math.max(1/60,(simTicks*0.3)/60);
+  const rate=Math.round(done/mins);
+  document.getElementById('st').textContent=done>=GOAL?'Hoàn thành! '+done+' / '+GOAL:'Điểm giao: '+done+' / '+GOAL+(paused?' (Dừng)':'');
   const pwEl=document.getElementById('pw');
-  pwEl.textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI)':'');
-  pwEl.className='chip'+(lowPower?' over':'');
-  document.getElementById('stStock').textContent='Q:'+oreStock+' · T:'+coalStock+' · N:'+bioStock;
-  document.getElementById('rate').textContent=rate+'/phút';
-  document.getElementById('clock').textContent=formatTime(sec);
+  pwEl.textContent='Điện: '+powerUsed+' / '+powerCap+(lowPower?' (QUÁ TẢI!)':'');
+  pwEl.style.color=lowPower?'#ff4d6d':'';
+  document.getElementById('stStock').textContent='Q: '+oreStock+' | T: '+coalStock+' | Nhựa: '+bioStock;
+  document.getElementById('rate').textContent='Tốc độ: '+rate+'/phút';
 }
 
 function setHint(msg){document.getElementById('hint').textContent=msg}
 
 function place(x,y){
-  if(!started||won||x<0||y<0||x>=W||y>=H||isDepot(x,y))return;
+  if(x<0||y<0||x>=W||y>=H||isDepot(x,y))return;
   const k=x+','+y;
-  if(tool==='del'){
-    if(map[k]){delete map[k];burst(x,y,'#ff4d6d',6);power();save();beep(260,0.05,'sawtooth',0.03)}
-    return;
-  }
+  if(tool==='del'){delete map[k];power();save();beep(260,0.05,'sawtooth',0.03);return}
   if(tool==='upgrade'){
     const m=map[k];
-    if(!m||m.t==='belt'||m.t==='port'||m.t==='splitter'||(m.lv||1)>=2){setHint('Chỉ nâng cấp được máy/pin/trụ lên Lv.2.');return}
-    m.lv=2;m.born=Date.now();
-    addPopup(x,y,'Lv.2!','#facc15');burst(x,y,'#facc15',10);
-    beep(660,0.09,'triangle',0.05);setHint('Đã nâng cấp lên Lv.2.');
+    if(!m||m.t==='belt'||m.t==='port'||(m.lv||1)>=2){setHint('Chỉ nâng cấp được máy/pin/trụ lên Lv.2.');return}
+    m.lv=2;
+    addPopup(x,y,'Lv.2!','#ff8a8a');
+    beep(660,0.09,'triangle',0.05);
+    setHint('Đã nâng cấp lên Lv.2.');
     power();save();return;
   }
   if(tool==='miner'&&!oreMap[k]){setHint('Máy khoan chỉ đặt được trên ô Quặng hoặc Than.');return}
-  if(tool==='planter'&&!soilMap[k]){setHint('Máy trồng cây chỉ đặt được trên ô đất hồng (phải giữa).');return}
+  if(tool==='planter'&&!soilMap[k]){setHint('Máy trồng cây chỉ đặt được trên ô đất trồng (góc phải giữa).');return}
   if(tool==='port'){
     const pd=portDir(x,y);
     if(pd===null){setHint('Cổng xuất phải đặt sát viền căn cứ.');return}
-    map[k]={t:'port',d:pd,n:0,c:0,b:0,p:0,lv:1,active:false,born:Date.now()};
+    map[k]={t:'port',d:pd,n:0,c:0,b:0,p:0,lv:1,active:false};
   }else{
-    map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,sp:0,lv:1,active:false,born:Date.now()};
+    map[k]={t:tool,d:dir,n:0,c:0,b:0,p:0,lv:1,active:false};
   }
-  burst(x,y,'#ff9aa2',5);
   beep(480,0.05,'sine',0.035);
-  power();
-  setHint(lowPower?'Thiếu điện! Đặt thêm Pin MT hoặc nâng cấp Lv.2.':'');
-  save();
+  setHint(lowPower?'Thiếu điện! Đặt thêm Pin mặt trời hoặc nâng cấp Lv.2.':'');
+  power();save();
 }
 
 function cell(e){const r=cv.getBoundingClientRect();return[Math.floor((e.clientX-r.left)/r.width*W),Math.floor((e.clientY-r.top)/r.height*H)]}
@@ -714,28 +562,19 @@ cv.onpointermove=e=>{
   label();
 };
 
-const bar=document.getElementById('bar'),ctrl=document.getElementById('ctrl');
-const toolKeys=Object.keys(NAME);
-const tools=toolKeys.map(t=>{
-  const b=document.createElement('button');
-  b.className='tbtn';
-  b.innerHTML='<span class="dot" style="background:'+COL[t]+'"></span>'+NAME[t];
-  b.onclick=()=>{tool=t;setHint('');label()};
-  bar.append(b);
-  return[t,b];
-});
-
-function cbtn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;ctrl.append(b);return b}
-const rot=cbtn('',()=>{dir=(dir+1)%4;label()});
-const pauseBtn=cbtn('',()=>{if(!started||won)return;paused=!paused;updateControls()});
-const speedBtn=cbtn('',()=>{speed=speed===1?2:1;restartTimer();updateControls()});
-const soundBtn=cbtn('',()=>{soundOn=!soundOn;updateControls()});
-cbtn('Xuất save',()=>{
+const bar=document.getElementById('bar');
+function btn(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=f;bar.append(b);return b}
+const tools=Object.keys(NAME).map(t=>[t,btn(NAME[t],()=>{tool=t;setHint('');label()})]);
+const rot=btn('',()=>{dir=(dir+1)%4;label()});
+const pauseBtn=btn('',()=>{paused=!paused;updateControls()});
+const speedBtn=btn('',()=>{speed=speed===1?2:1;restartTimer();updateControls()});
+const soundBtn=btn('',()=>{soundOn=!soundOn;updateControls()});
+const expBtn=btn('Xuất save',()=>{
   const data=JSON.stringify({map,done,oreStock,coalStock,bioStock,simTicks});
   navigator.clipboard?.writeText(data).catch(()=>{});
   setHint('Đã copy JSON lưu vào clipboard.');
 });
-cbtn('Làm lại',()=>{reset(true);started=true;won=false;document.getElementById('overlay').classList.add('hidden');setHint('Đã đặt lại bản đồ.')});
+btn('Làm lại',()=>{reset(true);setHint('Đã đặt lại bản đồ.')});
 
 function updateControls(){
   pauseBtn.textContent=paused?'Tiếp tục':'Tạm dừng';
@@ -751,18 +590,12 @@ function label(){
 }
 
 onkeydown=e=>{
-  const k=e.key.toLowerCase();
-  if(k==='r')rot.click();
-  else if(e.code==='Space'){e.preventDefault();pauseBtn.click()}
-  else if(e.key>='1'&&e.key<='9'){
-    const idx=Number(e.key)-1;
-    if(toolKeys[idx]){tool=toolKeys[idx];setHint('');label()}
-  }
+  if(e.key.toLowerCase()==='r')rot.click();
+  if(e.code==='Space'){e.preventDefault();pauseBtn.click()}
 };
 
-const hasSave=load();
-if(!hasSave)reset(false);
-updateControls();label();restartTimer();showStartOverlay(hasSave);
+if(!load())reset(false);
+updateControls();label();restartTimer();
 (function loop(){draw();requestAnimationFrame(loop)})();
 </script>
 </body>
