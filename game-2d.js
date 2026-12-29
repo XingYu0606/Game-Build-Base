@@ -174,6 +174,7 @@ function step(){
   if(tick%20===0)save();
 }
 
+const nenDat=taoNenDat();
 function text(s,x,y,c,z){ g.fillStyle=c; g.font='bold '+z+'px system-ui'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(s,x,y); }
 
 function draw(){
@@ -181,8 +182,9 @@ function draw(){
   g.clearRect(0,0,cv.width,cv.height);
   for(let x=0;x<mcfg.w;x++)for(let y=0;y<mcfg.h;y++){
     const k=x+','+y, px=x*S, py=y*S, cx=px+S/2, cy=py+S/2;
-    g.fillStyle = powered.has(k) ? mcfg.baseCol : '#0c1219';
-    g.fillRect(px,py,S-1,S-1);
+    g.drawImage(nenDat,(x%4)*32,(y%4)*32,32,32,px,py,S,S);
+    if(!powered.has(k)){g.fillStyle='rgba(0,0,0,0.45)';g.fillRect(px,py,S,S)}
+    g.strokeStyle='rgba(0,0,0,0.25)';g.lineWidth=1;g.strokeRect(px,py,S,S);
     if(isRiver(x,y)){ g.fillStyle=mcfg.riverCol; g.fillRect(px+1,py+1,S-2,S-2); text('H2O',cx,cy,'#e0f2fe',Math.max(8,S*0.24)); }
     if(isWall(x,y)){ g.fillStyle='#57534e'; g.fillRect(px+1,py+1,S-2,S-2); text('ĐÁ',cx,cy,'#e7e5e4',Math.max(8,S*0.24)); }
     const ore = oreAt(x,y);

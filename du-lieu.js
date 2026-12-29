@@ -64,3 +64,12 @@ const MAPS = {
     }
   }
 };
+
+// Hoạ tiết nền đất, tự vẽ nên không cần file ảnh
+function taoNenDat(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d'); g.fillStyle='#7a5536'; g.fillRect(0,0,128,128);
+  const mau=['#6a472c','#8b6440','#5c3d26','#9a744c','#73502f'];
+  for(let i=0;i<520;i++){g.fillStyle=mau[i%5]; const r=1+Math.random()*3; g.fillRect(Math.random()*125,Math.random()*125,r,r*0.7)}
+  return c;
+}

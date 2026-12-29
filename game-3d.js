@@ -80,12 +80,13 @@ function centerCamera(){
   const m=curMap(), tx=(m.w*CELL)/2, tz=(m.h*CELL)/2;
   controls.target.set(tx,1.2,tz); camera.position.set(tx,Math.max(m.w,m.h)*1.05,tz+m.h*CELL*1.15); controls.update();
 }
+const datTex=new THREE.CanvasTexture(taoNenDat()); datTex.colorSpace=THREE.SRGBColorSpace;
 function rebuildSceneMap(){
   terrainGroup.clear(); const m=curMap(), tileGeo=new THREE.BoxGeometry(CELL*0.95,0.18,CELL*0.95), oreGeo=new THREE.DodecahedronGeometry(CELL*0.30,0);
   for(let x=0;x<m.w;x++)for(let y=0;y<m.h;y++){
     const k=x+','+y; let col=m.baseCol, hTile=0.18, yTile=-0.09;
     if(isRiver(x,y)){col=m.riverCol;hTile=0.12;yTile=-0.20} else if(isWall(x,y)){col='#57534e';hTile=1.65;yTile=0.82}
-    const tile=new THREE.Mesh(tileGeo,new THREE.MeshStandardMaterial({color:col,roughness:0.75}));
+    const tile=new THREE.Mesh(tileGeo,new THREE.MeshStandardMaterial(isRiver(x,y)||isWall(x,y)?{color:col,roughness:0.75}:{map:datTex,roughness:1}));
     tile.scale.y=hTile/0.18; tile.position.set((x+0.5)*CELL,yTile,(y+0.5)*CELL); terrainGroup.add(tile);
     const ore=oreAt(x,y);
     if(ore){const oreCol=ore==='coal'?'#475569':ore==='crystal'?'#a855f7':'#0284c7';
